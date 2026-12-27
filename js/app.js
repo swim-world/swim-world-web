@@ -49,6 +49,7 @@
   var qnaState = { cat: '전체', open: {} };
   var tipState = { cat: '전체', bookmarkOnly: false };
   var marketState = { cat: '전체', q: '', onSaleOnly: true };
+  var tipsLoadSeq = 0, marketLoadSeq = 0;
   var ITEM_CATS = ['수영복', '수모', '수경', '오리발/장비', '케어'];
   var QNA_CATS = ['호흡', '자세', '초급반', '장비', '매너'];
   var TIP_CATS = ['영법·자세', '호흡', '장비관리', '자유수영 매너', '다이어트·체력', '대회·기록'];
@@ -971,6 +972,7 @@
       if (!body) { toast('팁 내용을 적어 주세요!'); $('#tipBody').focus(); return; }
       try {
         var tip = await SwimStore.addTip({ category: category, title: title, body: body, nickname: profile.nickname });
+        tipsLoadSeq++; // 탭 진입 직후 늦게 도착하는 이전 목록 응답이 새 글을 덮어쓰지 않게
         tips.unshift(tip);
         tips.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
         $('#tipTitle').value = ''; $('#tipBody').value = '';
@@ -1029,7 +1031,11 @@
   }
 
   async function loadTips() {
-    try { tips = await SwimStore.listTips(); } catch (e) { console.error(e); tips = []; }
+    var seq = ++tipsLoadSeq;
+    var data;
+    try { data = await SwimStore.listTips(); } catch (e) { console.error(e); data = []; }
+    if (seq !== tipsLoadSeq) return;
+    tips = data;
     tips.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
     renderTipCatChips();
     renderTips();
@@ -1116,6 +1122,7 @@
           price: priceRaw, tradeMethod: $('#marketTrade').value, region: $('#marketRegion').value.trim(),
           contact: $('#marketContact').value.trim(), description: $('#marketDesc').value.trim(), nickname: profile.nickname
         });
+        marketLoadSeq++;
         market.unshift(post);
         market.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
         $('#marketTitle').value = ''; $('#marketPrice').value = ''; $('#marketRegion').value = ''; $('#marketContact').value = ''; $('#marketDesc').value = '';
@@ -1163,7 +1170,11 @@
   }
 
   async function loadMarket() {
-    try { market = await SwimStore.listMarket(); } catch (e) { console.error(e); market = []; }
+    var seq = ++marketLoadSeq;
+    var data;
+    try { data = await SwimStore.listMarket(); } catch (e) { console.error(e); data = []; }
+    if (seq !== marketLoadSeq) return;
+    market = data;
     market.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
     renderMarketCatChips();
     renderMarket();
