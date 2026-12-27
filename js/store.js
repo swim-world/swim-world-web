@@ -656,19 +656,23 @@
             mineVotes[v.tip_id][v.kind] = true;
           }
         });
-        return (res.data || []).map(function (t) {
+        var mappedTips = (res.data || []).map(function (t) {
           var c = counts[t.id] || { like: 0, bookmark: 0 };
           var o = mapTip(t);
           o.likes = c.like || 0; o.bookmarks = c.bookmark || 0; o.myVotes = mineVotes[t.id] || {};
           return o;
         });
+        return mappedTips.length ? mappedTips : seedTips();
       } catch (e) { warn(e); }
     }
     ensureSeedLocal();
     var votes = readJSON(K.tipVotes, {});
-    return readJSON(K.tips, []).slice().sort(byCreatedDesc).map(function (t) {
+    var localList = readJSON(K.tips, []).slice().sort(byCreatedDesc).map(function (t) {
       return Object.assign({}, t, { myVotes: Object.assign({}, votes[t.id] || {}) });
     });
+    // 실시간 모드에서 아직 올라온 글이 없으면 '예시' 팁을 체험용으로 보여 줘요
+    if (mode === 'supabase' && sb) return seedTips();
+    return localList;
   }
 
   async function addTip(input) {
@@ -750,7 +754,9 @@
       try {
         var res = await sb.from('market_posts').select('*').order('created_at', { ascending: false }).limit(300);
         if (res.error) throw res.error;
-        return (res.data || []).map(mapMarket);
+        var mapped = (res.data || []).map(mapMarket);
+        // 실시간 모드에서 아직 올라온 글이 없으면 '예시' 상품을 체험용으로 보여 줘요
+        return mapped.length ? mapped : seedMarket();
       } catch (e) { warn(e); }
     }
     ensureSeedLocal();
