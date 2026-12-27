@@ -99,7 +99,7 @@
             <button type="button" data-emote="💦" aria-label="물보라">💦</button>
           </div>
 
-          <div class="hint-bar" id="hintBar">🖱️ 클릭 이동 · ⌨️ WASD/방향키</div>
+          <div class="hint-bar" id="hintBar">🖱️ 클릭 이동 · ⌨️ WASD/방향키 · 턱/선베드 클릭→걸터앉기</div>
         </div>
       </div>
 
@@ -489,33 +489,118 @@
   </div>
 </div>
 
-<!-- ═══════════ 캐릭터 꾸미기 모달 ═══════════ -->
-<div class="modal" id="customizeModal" hidden>
+<!-- ═══════════ 내 수영 캐릭터 만들기 (첫 접속 온보딩 + 꾸미기) ═══════════ -->
+<div class="modal creator-modal" id="creatorModal" hidden>
   <div class="modal-backdrop" data-close></div>
-  <div class="modal-card px-card customize-card" role="dialog" aria-modal="true" aria-labelledby="customizeTitle">
-    <div class="modal-head">
-      <h2 id="customizeTitle">🎨 캐릭터 꾸미기</h2>
-      <button type="button" class="modal-close" data-close aria-label="닫기">✕</button>
-    </div>
-    <div class="customize-body">
-      <div class="preview-box">
-        <canvas id="previewCanvas" width="84" height="56" aria-label="캐릭터 미리보기"></canvas>
-        <p class="preview-hint">바꾸면 바로 미리보기에 반영돼요!</p>
+  <div class="modal-card creator-card" role="dialog" aria-modal="true" aria-labelledby="creatorTitle">
+    <div class="creator-frame">
+      <div class="creator-head">
+        <div class="creator-title-wrap">
+          <span class="creator-badge" aria-hidden="true">🏊</span>
+          <div>
+            <h2 id="creatorTitle">내 도트 캐릭터 만들기</h2>
+            <p class="creator-sub" id="creatorSub">나만의 수영 캐릭터를 만들고 어푸어푸 풀장으로 입장해요!</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close creator-close" data-close aria-label="닫기" id="creatorClose" hidden>✕</button>
       </div>
-      <div class="customize-fields">
-        <label class="field">닉네임<input type="text" id="customNick" maxlength="12" placeholder="최대 12자" autocomplete="off"></label>
-        <div class="field"><span class="field-label">피부톤</span><div class="swatches" id="swSkin" role="group" aria-label="피부톤"></div></div>
-        <div class="field"><span class="field-label">수모 색</span><div class="swatches" id="swCap" role="group" aria-label="수모 색"></div></div>
-        <div class="field"><span class="field-label">수영복 색</span><div class="swatches" id="swSuit" role="group" aria-label="수영복 색"></div></div>
-        <div class="field"><span class="field-label">수영복 타입</span><div class="seg" id="segSuitType" role="group" aria-label="수영복 타입"></div></div>
-        <div class="field"><span class="field-label">수경 색</span><div class="swatches" id="swGoggles" role="group" aria-label="수경 색"></div></div>
-        <div class="field"><span class="field-label">튜브</span><div class="tube-options" id="tubeOptions" role="group" aria-label="튜브 종류"></div></div>
+
+      <div class="creator-body">
+        <div class="creator-preview">
+          <div class="creator-canvas-frame">
+            <canvas id="creatorCanvas" width="336" height="168" aria-label="내 캐릭터 4포즈 미리보기: 정면 서기, 걸터앉기, 수영, 튜브"></canvas>
+          </div>
+          <div class="creator-poses" aria-hidden="true">
+            <span>정면</span><span>걸터앉기</span><span>수영</span><span>튜브</span>
+          </div>
+          <ul class="creator-tips">
+            <li>💡 <b>수모</b>를 끄면 헤어스타일·머리색이 보여요</li>
+            <li>💡 <b>포니테일</b>은 수모를 써도 꼬리가 삐져나와요</li>
+            <li>💡 풀장 턱·선베드를 누르면 걸터앉아요</li>
+          </ul>
+        </div>
+
+        <div class="creator-fields" id="creatorFields">
+          <label class="field creator-nick-field">닉네임
+            <input type="text" id="creatorNick" maxlength="12" placeholder="최대 12자 (예: 어푸수달)" autocomplete="off">
+          </label>
+
+          <div class="cgroup">
+            <span class="cgroup-label">수모</span>
+            <div class="cgroup-body">
+              <div class="seg" id="segCapOn" role="group" aria-label="수모 착용 여부">
+                <button type="button" data-val="on">🧢 수모 쓰기</button>
+                <button type="button" data-val="off">🙂 민머리(헤어 보이기)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cgroup">
+            <span class="cgroup-label">헤어스타일</span>
+            <div class="cgroup-body">
+              <div class="seg" id="segHairStyle" role="group" aria-label="헤어스타일">
+                <button type="button" data-val="short">짧은 머리</button>
+                <button type="button" data-val="bob">단발</button>
+                <button type="button" data-val="long">긴 머리</button>
+                <button type="button" data-val="pony">포니테일</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cgroup">
+            <span class="cgroup-label">헤어 색</span>
+            <div class="cgroup-body">
+              <div class="swatches" id="swHairColor" role="group" aria-label="헤어 색"></div>
+            </div>
+          </div>
+
+          <div class="cgroup">
+            <span class="cgroup-label">피부톤</span>
+            <div class="cgroup-body">
+              <div class="swatches" id="swSkin" role="group" aria-label="피부톤"></div>
+            </div>
+          </div>
+
+          <div class="cgroup">
+            <span class="cgroup-label">수모 색</span>
+            <div class="cgroup-body">
+              <div class="swatches" id="swCap" role="group" aria-label="수모 색"></div>
+            </div>
+          </div>
+
+          <div class="cgroup">
+            <span class="cgroup-label">수영복</span>
+            <div class="cgroup-body">
+              <div class="seg" id="segSuitType" role="group" aria-label="수영복 타입"></div>
+              <div class="swatches" id="swSuit" role="group" aria-label="수영복 색"></div>
+            </div>
+          </div>
+
+          <div class="cgroup">
+            <span class="cgroup-label">수경</span>
+            <div class="cgroup-body">
+              <div class="seg" id="segGogglesOn" role="group" aria-label="수경 착용 여부">
+                <button type="button" data-val="on">🥽 수경 쓰기</button>
+                <button type="button" data-val="off">수경 벗기</button>
+              </div>
+              <div class="swatches" id="swGoggles" role="group" aria-label="수경 색"></div>
+            </div>
+          </div>
+
+          <div class="cgroup">
+            <span class="cgroup-label">튜브</span>
+            <div class="cgroup-body">
+              <div class="tube-options" id="tubeOptions" role="group" aria-label="튜브 종류"></div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="modal-foot">
-      <button type="button" class="px-btn px-btn--ghost" id="customRandom">🎲 랜덤</button>
-      <button type="button" class="px-btn px-btn--ghost" data-close>취소</button>
-      <button type="button" class="px-btn px-btn--coral" id="customSave">저장하고 풀장으로!</button>
+
+      <div class="creator-foot">
+        <button type="button" class="px-btn px-btn--ghost" id="creatorRandom">🎲 랜덤 뽑기</button>
+        <button type="button" class="px-btn px-btn--ghost" id="creatorCancel" data-close hidden>취소</button>
+        <button type="button" class="px-btn px-btn--coral creator-enter" id="creatorEnter">이 캐릭터로 입장하기!</button>
+      </div>
     </div>
   </div>
 </div>

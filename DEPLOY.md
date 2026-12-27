@@ -142,6 +142,8 @@ window.SWIM_CONFIG = {
 
 ## 7. 폴더 구조
 
+> v3(캐릭터 생성기)부터 `profiles` 테이블에 `avatar jsonb` 컬럼을 씁니다. `supabase-schema.sql`을 다시 Run하면 기존 DB에도 `alter table ... add column if not exists avatar jsonb`가 안전하게 적용돼요. (컬럼이 없어도 앱은 자동으로 예전 방식으로 저장해 동작해요.)
+
 ```
 swim-world-web/
 ├── index.html            # 앱 화면 (8개 탭 + 모달)
@@ -152,7 +154,7 @@ swim-world-web/
 ├── js/world.js           # 도트 픽셀 수영장 오픈월드 Canvas 렌더러 (NPC 6명 포함)
 ├── js/app.js             # 8개 기능 UI 로직
 ├── js/sprites.js         # 치비 도트 스프라이트 로드 + 수모·수영복·피부·수경 팔레트 스왑
-├── assets/img/           # pool-bg.png(320×180 배경맵), spr-*.png, tube-*.png, icon-*.png
+├── assets/img/           # pool-bg.png(320×180 배경맵), spr-*.png(서기·걷기·걸터앉기·수영), hair-front/side-*.png(헤어 레이어), tail-*.png, tube-*.png, icon-*.png
 ├── assets/fonts/Galmuri11.woff2   # 픽셀 폰트 (SIL OFL 1.1, © quiple)
 ├── supabase-schema.sql   # DB 테이블 + RLS 정책 (SQL Editor에 붙여넣기)
 └── DEPLOY.md             # 이 안내서

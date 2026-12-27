@@ -1,36 +1,61 @@
 /* ═══════════════════════════════════════════════════════════════════
-   js/sprites.js — 고밀도 도트 스프라이트 (외곽선 #4B2E21 치비 캐릭터)
+   js/sprites.js — 고밀도 도트 스프라이트 v3 (외곽선 #4B2E21 치비 캐릭터)
    ──────────────────────────────────────────────────────────────────
    · assets/img/ 의 스프라이트 PNG(논리 픽셀 크기 그대로 저장)를 불러와
-     수모·수영복·피부·수경 색을 픽셀 단위 팔레트 스왑(HSL)으로 다시 칠해요.
-   · world.js 의 drawStanding / drawSwimming / drawFloating 이 이 모듈을 불러요.
+     수모·수영복·피부·수경·머리카락 색을 픽셀 단위 팔레트 스왑(HSL)으로 칠해요.
+   · v3 추가: 헤어스타일 4종 레이어(짧은머리·단발·긴머리·포니테일), 민머리(수모 OFF),
+     포니테일 꼬리 노출(수모 ON), 수영복 타입 4종(원피스·투피스·반바지·래시가드),
+     걸터앉기 포즈(정면 sit / 측면 sitSide).
+   · world.js 의 drawStanding / drawSitting / drawSwimming / drawFloating 이
+     이 모듈을 불러요.
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
 
   var BASE = 'assets/img/';
-  var DEF_LOOK = { skin: '#FCE0C4', cap: '#E2635C', suit: '#45A9D3', goggles: '#5BB8E8' };
+  var DEF_HAIR = '#5B3A1E';
   var FLAMINGO = '#FF5CA8';
+  var HAIR_W = 18, HAIR_H = 30;   // 헤어 레이어 캔버스 (base col c == hair col c+2)
+  var COMP_W = 20, COMP_H = 30;   // 합성 캔버스 (base 14x26 을 x=3, y=0 에 놓음)
 
-  // w,h = 논리 픽셀 크기 (1px = 월드 1px)
+  /* ─────────────── 이미지 정의 ─────────────── */
   var DEFS = {
-    stand: { src: BASE + 'spr-stand.png', w: 14, h: 26, recolor: true },
-    side:  { src: BASE + 'spr-side.png',  w: 14, h: 26, recolor: true },
-    swim:  { src: BASE + 'spr-swim.png',  w: 32, h: 15, recolor: true },
-    duck:  { src: BASE + 'tube-duck.png', w: 30, h: 25, recolor: false },
-    donut: { src: BASE + 'tube-donut.png', w: 26, h: 20, recolor: false },
-    drink: { src: BASE + 'icon-drink.png', w: 48, h: 48, recolor: false }
+    stand:   { src: BASE + 'spr-stand.png',    w: 14, h: 26, recolor: true },
+    sit:     { src: BASE + 'spr-sit.png',      w: 14, h: 26, recolor: true },
+    side:    { src: BASE + 'spr-side.png',     w: 14, h: 26, recolor: true },
+    sitSide: { src: BASE + 'spr-sit-side.png', w: 14, h: 26, recolor: true },
+    swim:    { src: BASE + 'spr-swim.png',     w: 32, h: 15, recolor: true },
+    duck:    { src: BASE + 'tube-duck.png',    w: 30, h: 25, recolor: false },
+    donut:   { src: BASE + 'tube-donut.png',   w: 26, h: 20, recolor: false },
+    drink:   { src: BASE + 'icon-drink.png',   w: 48, h: 48, recolor: false }
   };
-  var keys = Object.keys(DEFS);
-  var pending = keys.length;
-  var listeners = [];
+  var HAIR_SRC = {};
+  ['short', 'bob', 'long', 'pony'].forEach(function (st) {
+    HAIR_SRC['hair-front-' + st] = BASE + 'hair-front-' + st + '.png';
+    HAIR_SRC['hair-side-' + st] = BASE + 'hair-side-' + st + '.png';
+  });
+  HAIR_SRC['tail-front-pony'] = BASE + 'tail-front-pony.png';
+  HAIR_SRC['tail-side-pony'] = BASE + 'tail-side-pony.png';
 
-  keys.forEach(function (k) {
-    var d = DEFS[k];
+  var IMG = {};
+  var total = Object.keys(DEFS).length + Object.keys(HAIR_SRC).length;
+  var pending = total;
+  var listeners = [];
+  function loaded() {
+    pending--;
+    if (pending <= 0) { var ls = listeners.slice(); listeners = []; ls.forEach(function (fn) { try { fn(); } catch (e) {} }); }
+  }
+  Object.keys(DEFS).forEach(function (k) {
     var img = new Image();
-    img.onload = function () { d.img = img; pending--; if (pending <= 0) { var ls = listeners.slice(); listeners = []; ls.forEach(function (fn) { try { fn(); } catch (e) {} }); } };
-    img.onerror = function () { pending--; };
-    img.src = d.src;
+    img.onload = function () { DEFS[k].img = img; loaded(); };
+    img.onerror = loaded;
+    img.src = DEFS[k].src;
+  });
+  Object.keys(HAIR_SRC).forEach(function (k) {
+    var img = new Image();
+    img.onload = function () { IMG[k] = img; loaded(); };
+    img.onerror = loaded;
+    img.src = HAIR_SRC[k];
   });
 
   /* ─────────────── 색 변환 유틸 ─────────────── */
@@ -60,35 +85,72 @@
     return rgb2hsl(parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16));
   }
 
-  /* ─────────────── 팔레트 스왑 ─────────────── */
-  var cache = {};
+  /* ─────────────── 팔레트 스왑 (기본 스프라이트) ─────────────── */
   function recolorCanvas(g, d, prof, kind) {
     var id = g.getImageData(0, 0, d.w, d.h), px = id.data;
-    var cap = hex2hsl(prof.cap || DEF_LOOK.cap), suit = hex2hsl(prof.suit || DEF_LOOK.suit);
-    var skin = hex2hsl(prof.skin || DEF_LOOK.skin), gog = hex2hsl(prof.goggles || DEF_LOOK.goggles);
+    var capOn = prof.capOn !== false;
+    var hairT = hex2hsl(prof.hairColor || DEF_HAIR);
+    var capT = capOn ? hex2hsl(prof.cap || '#E2635C') : hairT;
+    var suitT = hex2hsl(prof.suit || '#45A9D3');
+    var skinT = hex2hsl(prof.skin || '#FCE0C4');
+    var gogT = hex2hsl(prof.goggles || '#5BB8E8');
     var gogOn = prof.gogglesOn !== false;
-    var twoPiece = prof.suitType === 'twopiece' && (kind === 'stand' || kind === 'side');
-    var bandFrom = Math.round(d.h * 0.655), bandTo = Math.round(d.h * 0.735); // 허리 라인 (투피스용)
-    for (var y = 0; y < d.h; y++) {
+    var st = prof.suitType || 'onepiece';
+    var h = d.h;
+    var bandFrom = Math.round(h * 0.655), bandTo = Math.round(h * 0.735); // 투피스 허리 라인
+    var shortsLine = Math.round(h * 0.74);                                // 반바지: 위쪽은 민소매 피부
+    var rashFrom = Math.round(h * 0.52);                                  // 래시가드: 팔·다리 덮기
+    for (var y = 0; y < h; y++) {
       for (var x = 0; x < d.w; x++) {
         var i = (y * d.w + x) * 4;
         if (px[i + 3] < 128) continue;
         var hsl = rgb2hsl(px[i], px[i + 1], px[i + 2]);
-        var h = hsl[0], s = hsl[1], l = hsl[2];
+        var hh = hsl[0], s = hsl[1], l = hsl[2];
         if (l < 0.30) continue; // 외곽선·눈동자·수경 렌즈는 그대로
         var tgt = null, baseL = 0.52;
-        if (s >= 0.30 && h >= 168 && h <= 200) { tgt = gogOn ? gog : cap; baseL = 0.52; }
-        else if (s >= 0.30 && h > 200 && h <= 255) { tgt = cap; baseL = 0.52; }
-        else if (s >= 0.40 && (h >= 338 || h <= 18)) {
-          if (twoPiece && y >= bandFrom && y < bandTo) { tgt = skin; baseL = 0.80; }
-          else { tgt = suit; baseL = 0.52; }
+        var isCap = (s >= 0.30 && hh > 200 && hh <= 255);
+        var isGog = (s >= 0.30 && hh >= 168 && hh <= 200);
+        var isSuit = (s >= 0.40 && (hh >= 338 || hh <= 18));
+        var isSkin = (s >= 0.10 && hh > 18 && hh < 55 && l > 0.45);
+        if (isGog) {
+          if (gogOn) { tgt = gogT; baseL = 0.52; }
+          else { tgt = capT; baseL = 0.52; }
+        } else if (isCap) {
+          tgt = capT; baseL = 0.52;
+        } else if (isSuit) {
+          if (st === 'twopiece' && (kind === 'stand' || kind === 'side' || kind === 'sit' || kind === 'sitSide') && y >= bandFrom && y < bandTo) {
+            tgt = skinT; baseL = 0.80;
+          } else if (st === 'shorts' && y < shortsLine) {
+            tgt = skinT; baseL = 0.80;
+          } else { tgt = suitT; baseL = 0.52; }
+        } else if (isSkin) {
+          if (st === 'rashguard' && kind !== 'swim' && y >= rashFrom) { tgt = suitT; baseL = 0.80; }
+          else { tgt = skinT; baseL = 0.80; }
         }
-        else if (s >= 0.10 && h > 18 && h < 55 && l > 0.45) { tgt = skin; baseL = 0.80; }
         if (!tgt) continue;
         var nl = Math.max(0.06, Math.min(0.97, tgt[2] * (l / baseL)));
         var rgb = hsl2rgb(tgt[0], tgt[1], nl);
         px[i] = rgb[0]; px[i + 1] = rgb[1]; px[i + 2] = rgb[2];
       }
+    }
+    g.putImageData(id, 0, 0);
+  }
+
+  /* ─────────────── 헤어 레이어 색 변환 ─────────────── */
+  function recolorHair(g, w, h, hex) {
+    var id = g.getImageData(0, 0, w, h), px = id.data;
+    var tgt = hex2hsl(hex || DEF_HAIR);
+    var tgtL = Math.max(tgt[2], 0.20);
+    for (var i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 128) continue;
+      var hsl = rgb2hsl(px[i], px[i + 1], px[i + 2]);
+      var hh = hsl[0], s = hsl[1], l = hsl[2];
+      if (l < 0.24) continue;                        // 외곽선 #4B2E21 유지
+      if (s < 0.18) continue;
+      if (hh < 18 || hh > 38) continue;              // 금색 머리끈(y) 등은 유지
+      var nl = Math.max(0.08, Math.min(0.95, tgtL * (l / 0.357)));
+      var rgb = hsl2rgb(tgt[0], tgt[1], nl);
+      px[i] = rgb[0]; px[i + 1] = rgb[1]; px[i + 2] = rgb[2];
     }
     g.putImageData(id, 0, 0);
   }
@@ -109,20 +171,74 @@
     g.putImageData(id, 0, 0);
   }
 
-  function spriteFor(kind, prof) {
-    prof = prof || {};
+  /* ─────────────── 헤어 레이어 선택 ─────────────── */
+  var HAIR_STYLES = ['short', 'bob', 'long', 'pony'];
+  function hairLayerKey(kind, prof) {
+    if (kind === 'swim' || kind === 'duck' || kind === 'donut' || kind === 'drink') return null;
+    var st = HAIR_STYLES.indexOf(prof.hairStyle) >= 0 ? prof.hairStyle : 'bob';
+    var capOn = prof.capOn !== false;
+    var view = (kind === 'side' || kind === 'sitSide') ? 'side' : 'front';
+    if (capOn) return (st === 'pony') ? ('tail-' + view + '-pony') : null; // 수모 ON → 포니테일 꼬리만 노출
+    return 'hair-' + view + '-' + st;
+  }
+
+  /* ─────────────── 기본 스프라이트 캔버스 ─────────────── */
+  var baseCache = {};
+  function baseCanvas(kind, prof) {
     var d = DEFS[kind];
     if (!d || !d.img) return null;
-    var key = [kind, prof.cap || '', prof.suit || '', prof.skin || '', prof.goggles || '',
-      prof.gogglesOn === false ? 0 : 1, prof.suitType || 'onepiece', kind === 'duck' ? (prof.tube || '') : ''].join('|');
-    if (cache[key]) return cache[key];
+    var key = [kind, prof.cap || '', prof.suit || '', prof.skin || '', prof.goggles || '', prof.hairColor || '',
+      prof.capOn === false ? 0 : 1, prof.gogglesOn === false ? 0 : 1, prof.suitType || 'onepiece',
+      kind === 'duck' ? (prof.tube || '') : ''].join('|');
+    if (baseCache[key]) return baseCache[key];
     var cv = document.createElement('canvas'); cv.width = d.w; cv.height = d.h;
     var g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
     g.drawImage(d.img, 0, 0, d.w, d.h);
     if (d.recolor) recolorCanvas(g, d, prof, kind);
     else if (kind === 'duck' && prof.tube === 'flamingo') recolorPink(g, d, FLAMINGO);
-    cache[key] = cv;
+    baseCache[key] = cv;
+    return cv;
+  }
+
+  /* ─────────────── 헤어 레이어 캔버스 ─────────────── */
+  var hairCache = {};
+  function hairCanvas(layerKey, hairColor) {
+    var img = IMG[layerKey];
+    if (!img) return null;
+    var key = layerKey + '|' + (hairColor || DEF_HAIR);
+    if (hairCache[key]) return hairCache[key];
+    var cv = document.createElement('canvas'); cv.width = HAIR_W; cv.height = HAIR_H;
+    var g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, 0, 0, HAIR_W, HAIR_H);
+    recolorHair(g, HAIR_W, HAIR_H, hairColor);
+    hairCache[key] = cv;
+    return cv;
+  }
+
+  /* ─────────────── 합성 스프라이트 (20×30) ─────────────── */
+  // base(14×26) 를 (3,0) 에, 헤어 레이어(18×30) 를 (1,0) 에 합성.
+  // → 합성 캔버스의 (px-10, dy) 에 그리면 기존 drawStanding 좌표와 똑같이 놓여요.
+  var compCache = {};
+  function composed(kind, prof, extraKey) {
+    prof = prof || {};
+    var base = baseCanvas(kind, prof);
+    if (!base) return null;
+    var layerKey = hairLayerKey(kind, prof);
+    var key = [kind, prof.cap || '', prof.suit || '', prof.skin || '', prof.goggles || '', prof.hairColor || '',
+      prof.capOn === false ? 0 : 1, prof.gogglesOn === false ? 0 : 1, prof.suitType || 'onepiece',
+      prof.hairStyle || '', layerKey || '', extraKey || ''].join('|');
+    if (compCache[key]) return compCache[key];
+    var cv = document.createElement('canvas'); cv.width = COMP_W; cv.height = COMP_H;
+    var g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(base, 3, 0);
+    if (layerKey) {
+      var hc = hairCanvas(layerKey, prof.hairColor);
+      if (hc) g.drawImage(hc, 1, 0);
+    }
+    compCache[key] = cv;
     return cv;
   }
 
@@ -151,21 +267,62 @@
     g.fillRect(px - 5, py, 10, 2); g.fillRect(px - 6, py + 1, 12, 1);
 
     var kind = moving ? 'side' : 'stand';
-    var spr = spriteFor(kind, prof);
-    if (!spr && kind === 'side') spr = spriteFor('stand', prof);
+    var spr = composed(kind, prof);
+    if (!spr && kind === 'side') spr = composed('stand', prof);
     if (!spr) return;
-    var w = spr.width, h = spr.height;
     var stepB = moving ? (Math.sin((phase || 0) * 10) > 0 ? -1 : 0) : 0;
-    var dx = px - Math.floor(w / 2);
-    var dy = py - h + 2 + stepB;
+    var dx = px - 10;
+    var dy = py - 24 + stepB;
     var flip = (kind === 'side' && dir < 0);
     if (flip) {
-      g.save(); g.translate(dx + w, dy); g.scale(-1, 1); g.drawImage(spr, 0, 0); g.restore();
+      g.save(); g.translate(dx + COMP_W, dy); g.scale(-1, 1); g.drawImage(spr, 0, 0); g.restore();
     } else {
       g.drawImage(spr, dx, dy);
     }
-    if (towel) drawTowel(g, px, dy, h);
-    if (prof && prof.drinkOn) drawCan(g, px + (flip ? -9 : 5), dy + Math.round(h * 0.56));
+    if (towel) drawTowel(g, px, dy, 26);
+    if (prof && prof.drinkOn) drawCan(g, px + (flip ? -9 : 5), dy + Math.round(26 * 0.56));
+  }
+
+  /* ─────────────── 걸터앉기 (정면: 풀장 턱·선베드) ─────────────── */
+  // 앵커: 엉덩이가 닿는 자리(py) — 머리 꼭대기는 py-20, 다리는 py+1..py+5 로 흘러내려요.
+  function drawSitting(g, x, y, prof, phase, onEdge) {
+    var px = Math.round(x), py = Math.round(y);
+    var spr = composed('sit', prof);
+    if (!spr) { drawStanding(g, x, y, prof, 1, phase, false, false); return; }
+    var breath = (Math.sin((phase || 0) * 1.6) > 0.6) ? -1 : 0;
+    var dy = py - 20 + breath;
+    // 턱에 걸터앉은 자리 그림자
+    g.fillStyle = 'rgba(60,40,20,.25)';
+    g.fillRect(px - 6, py, 12, 2);
+    g.drawImage(spr, px - 10, dy);
+    if (onEdge) {
+      // 물에 담근 발끝 잔물결
+      var k = 0.5 + 0.5 * Math.sin((phase || 0) * 2.4);
+      g.fillStyle = 'rgba(235,250,255,' + (0.45 + 0.35 * k).toFixed(2) + ')';
+      g.fillRect(px - 6, py + 4, 3, 1); g.fillRect(px + 4, py + 4, 3, 1);
+      g.fillStyle = 'rgba(220,246,255,' + (0.30 + 0.35 * (1 - k)).toFixed(2) + ')';
+      g.fillRect(px - 8, py + 6, 4, 1); g.fillRect(px + 5, py + 6, 4, 1);
+    }
+  }
+
+  /* ─────────────── 걸터앉기 (측면: 풀장 좌우 턱) ─────────────── */
+  function drawSittingSide(g, x, y, prof, facing, phase) {
+    var px = Math.round(x), py = Math.round(y);
+    var spr = composed('sitSide', prof);
+    if (!spr) { drawSitting(g, x, y, prof, phase, true); return; }
+    var breath = (Math.sin((phase || 0) * 1.6) > 0.6) ? -1 : 0;
+    var dx = px - 10, dy = py - 19 + breath;
+    g.fillStyle = 'rgba(60,40,20,.25)';
+    g.fillRect(px - 3, py + 1, 9, 2);
+    if (facing < 0) {
+      g.save(); g.translate(dx + COMP_W, dy); g.scale(-1, 1); g.drawImage(spr, 0, 0); g.restore();
+    } else {
+      g.drawImage(spr, dx, dy);
+    }
+    var k = 0.5 + 0.5 * Math.sin((phase || 0) * 2.4);
+    var rx = px + (facing < 0 ? -5 : 5);
+    g.fillStyle = 'rgba(235,250,255,' + (0.45 + 0.35 * k).toFixed(2) + ')';
+    g.fillRect(rx - 2, py + 5, 4, 1);
   }
 
   /* ─────────────── 수영 (옆모습) ─────────────── */
@@ -174,7 +331,7 @@
     var bobY = Math.round(Math.sin(t * 2 + (phase || 0)) * 0.8);
     waterRing(g, px, py + 4, 15, 5, 'rgba(30,110,150,.20)', null);
     waterRing(g, px, py + 4, 16, 6, null, 'rgba(220,246,255,.85)');
-    var spr = spriteFor('swim', prof);
+    var spr = baseCanvas('swim', prof);
     if (!spr) return;
     var w = spr.width, h = spr.height;
     var dx = px - Math.floor(w / 2), dy = py - Math.floor(h / 2) + bobY;
@@ -200,31 +357,49 @@
     waterRing(g, px, py + 6, 16, 6, 'rgba(30,110,150,.20)', null);
     waterRing(g, px, py + 6, 17, 7, null, 'rgba(220,246,255,.85)');
 
-    var ring = spriteFor(ringKind, prof);
+    var ring = baseCanvas(ringKind, prof);
     if (!ring) return;
     var rw = ring.width, rh = ring.height;
     var rdx = px - Math.floor(rw / 2), rdy = py - Math.floor(rh / 2) + 1;
-    var split = Math.round(rh * (ringKind === 'duck' ? 0.50 : 0.50));
+    var split = Math.round(rh * 0.50);
     // 1) 튜브 뒤쪽(위쪽 절반)
     g.drawImage(ring, 0, 0, rw, split, rdx, rdy, rw, split);
-    // 2) 튜브 안에 앉은 캐릭터 (서 있는 스프라이트의 상반신)
-    var ch = spriteFor('stand', prof);
+    // 2) 튜브 안에 앉은 캐릭터 (합성 스프라이트의 상반신)
+    var ch = composed('stand', prof);
     if (ch) {
-      var showRows = Math.round(ch.height * 0.62); // 머리 + 몸통
+      var showRows = 17; // 머리 + 몸통 (합성 캔버스 rows 0..16)
       var offX = ringKind === 'duck' ? 4 : 0;
-      var cdx = px - Math.floor(ch.width / 2) + offX;
-      var cdy = py - showRows + 3;
-      g.drawImage(ch, 0, 0, ch.width, showRows, cdx, cdy, ch.width, showRows);
+      var cdx = px - 10 + offX;
+      var cdy = py - 13;
+      g.drawImage(ch, 0, 0, COMP_W, showRows, cdx, cdy, COMP_W, showRows);
     }
     // 3) 튜브 앞쪽(아래쪽 절반)을 캐릭터 위에 덮기
     g.drawImage(ring, 0, split, rw, rh - split, rdx, rdy + split, rw, rh - split);
   }
 
+  /* ─────────────── HUD 미니 초상화 ─────────────── */
+  function drawPortrait(g, x, y, w, h, prof) {
+    var spr = composed('stand', prof || {});
+    if (!spr) return;
+    g.imageSmoothingEnabled = false;
+    // 합성 캔버스 cols 3..16 (14px), rows 0..13 (머리+얼굴)
+    g.drawImage(spr, 3, 0, 14, 14, x, y, w, h);
+  }
+
   window.SwimSprites = {
     ready: function (fn) { if (pending <= 0) { try { fn(); } catch (e) {} } else listeners.push(fn); },
     drawStanding: drawStanding,
+    drawSitting: drawSitting,
+    drawSittingSide: drawSittingSide,
     drawSwimming: drawSwimming,
     drawFloating: drawFloating,
-    spriteFor: spriteFor
+    drawPortrait: drawPortrait,
+    spriteFor: function (kind, prof) {
+      if (kind === 'swim' || kind === 'duck' || kind === 'donut') return baseCanvas(kind, prof);
+      return composed(kind, prof);
+    },
+    composed: composed,
+    baseCanvas: baseCanvas,
+    HAIR_STYLES: HAIR_STYLES
   };
 })();

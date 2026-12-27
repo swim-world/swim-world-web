@@ -17,8 +17,51 @@
 
   var BASE_PROF = {
     nickname: '수영러', skin: '#FCE0C4', cap: '#E2635C', suit: '#45A9D3', suitType: 'onepiece',
-    goggles: '#5BB8E8', gogglesOn: true, tube: 'duck', tubeOn: false, towelOn: false, drinkOn: false
+    goggles: '#5BB8E8', gogglesOn: true, tube: 'duck', tubeOn: false, towelOn: false, drinkOn: false,
+    capOn: true, hairStyle: 'bob', hairColor: '#5B3A1E'
   };
+
+  /* ─────────────── 걸터앉기 자리 (풀장 턱 4면 + 선베드 6개) ─────────────── */
+  // 물: x 79..294, y 57..154 / 크림 테두리: 바깥으로 4~5px
+  var SIT_LADDERS = [[88, 110], [260, 284]]; // 위·아래 턱에서 사다리 있는 구간은 제외
+  var SIT_BEDS = [
+    { id: 'bedL1', x0: 26, y0: 76, x1: 54, y1: 94, sx: 39, sy: 86 },
+    { id: 'bedL2', x0: 21, y0: 127, x1: 52, y1: 147, sx: 36, sy: 139 },
+    { id: 'bedT1', x0: 186, y0: 20, x1: 204, y1: 43, sx: 195, sy: 35 },
+    { id: 'bedT2', x0: 205, y0: 20, x1: 223, y1: 43, sx: 214, sy: 35 },
+    { id: 'bedT3', x0: 234, y0: 20, x1: 252, y1: 43, sx: 243, sy: 35 },
+    { id: 'bedT4', x0: 256, y0: 20, x1: 273, y1: 43, sx: 264, sy: 35 }
+  ];
+  function inLadderX(x) {
+    for (var i = 0; i < SIT_LADDERS.length; i++) if (x >= SIT_LADDERS[i][0] && x <= SIT_LADDERS[i][1]) return true;
+    return false;
+  }
+  /** 캔버스 논리좌표(lx,ly)가 걸터앉기 자리인지 판별해 자리 정보를 돌려줘요. */
+  function findSitSpot(lx, ly) {
+    for (var b = 0; b < SIT_BEDS.length; b++) {
+      var bd = SIT_BEDS[b];
+      if (lx >= bd.x0 && lx <= bd.x1 && ly >= bd.y0 && ly <= bd.y1) {
+        return { x: bd.sx, y: bd.sy, view: 'front', facing: 1, onEdge: false, kind: 'bed' };
+      }
+    }
+    // 위쪽 턱
+    if (ly >= 48 && ly <= 58 && lx >= 81 && lx <= 292 && !inLadderX(lx)) {
+      return { x: clamp(lx, 84, 289), y: 58, view: 'front', facing: 1, onEdge: true, kind: 'edge' };
+    }
+    // 아래쪽 턱
+    if (ly >= 153 && ly <= 164 && lx >= 81 && lx <= 292 && !inLadderX(lx)) {
+      return { x: clamp(lx, 84, 289), y: 154, view: 'front', facing: 1, onEdge: true, kind: 'edge' };
+    }
+    // 왼쪽 턱 → 오른쪽(물 쪽)을 바라보고 걸터앉기
+    if (lx >= 66 && lx <= 80 && ly >= 60 && ly <= 152) {
+      return { x: 78, y: clamp(ly, 66, 148), view: 'side', facing: 1, onEdge: true, kind: 'edge' };
+    }
+    // 오른쪽 턱 → 왼쪽(물 쪽)을 바라보고 걸터앉기
+    if (lx >= 293 && lx <= 304 && ly >= 60 && ly <= 152) {
+      return { x: 295, y: clamp(ly, 66, 148), view: 'side', facing: -1, onEdge: true, kind: 'edge' };
+    }
+    return null;
+  }
 
   /* ─────────────── 작은 도트 유틸 ─────────────── */
   function shade(hex, f) {
@@ -478,7 +521,12 @@
   }
 
   function drawCharacter(g, ch, t) {
-    if (ch.state === 'float') drawFloating(g, ch.x, ch.y, ch.prof, t, ch.bob != null ? ch.bob : (ch.phase || 0), ch.facing || 1);
+    if (!window.SwimSprites) return;
+    if (ch.state === 'sit') {
+      if (ch.sitView === 'side') SwimSprites.drawSittingSide(g, ch.x, ch.y, ch.prof, ch.facing || 1, ch.phase || 0);
+      else SwimSprites.drawSitting(g, ch.x, ch.y, ch.prof, ch.phase || 0, ch.onEdge !== false);
+    }
+    else if (ch.state === 'float') drawFloating(g, ch.x, ch.y, ch.prof, t, ch.bob != null ? ch.bob : (ch.phase || 0), ch.facing || 1);
     else if (ch.state === 'swim') drawSwimming(g, ch.x, ch.y, ch.prof, t, ch.phase || 0, ch.facing || 1);
     else drawStanding(g, ch.x, ch.y, ch.prof, ch.facing || 1, ch.phase || 0, !!ch.moving, !!(ch.prof && ch.prof.towelOn && ch.towel !== false), 0);
   }
@@ -489,22 +537,22 @@
   function defaultNpcs() {
     return [
       { id: 'npc1', name: '몽글오리', kind: 'lane', lane: 0, x: 96, dir: 1, speed: 11, pause: 0,
-        prof: { skin: '#FCE0C4', cap: '#66C9A8', suit: '#F4C95D', suitType: 'onepiece', goggles: '#5BB8E8', gogglesOn: true, tube: 'duck', tubeOn: true },
+        prof: { skin: '#FCE0C4', cap: '#66C9A8', suit: '#F4C95D', suitType: 'shorts', goggles: '#5BB8E8', gogglesOn: true, tube: 'duck', tubeOn: true, capOn: true, hairStyle: 'short', hairColor: '#3B2A20' },
         lines: ['어푸어푸~ 물 온도 딱 좋아요!', '오리튜브 둥둥 기분 좋아 🦆', '같이 한 바퀴 돌아요!'] },
       { id: 'npc2', name: '접영요정', kind: 'lane', lane: 1, x: 196, dir: -1, speed: 15, pause: 0,
-        prof: { skin: '#F3C9A3', cap: '#E2635C', suit: '#3B5B92', suitType: 'onepiece', goggles: '#F4C95D', gogglesOn: true, tube: 'none', tubeOn: false },
+        prof: { skin: '#F3C9A3', cap: '#E2635C', suit: '#3B5B92', suitType: 'onepiece', goggles: '#F4C95D', gogglesOn: true, tube: 'none', tubeOn: false, capOn: false, hairStyle: 'long', hairColor: '#8B4A2B' },
         lines: ['접영 25m 도전 중이에요! 🦋', '팔은 크게, 물은 살살!', '숨 참기 3초 성공!'] },
       { id: 'npc3', name: '물개선배', kind: 'lane', lane: 2, x: 110, dir: 1, speed: 14, pause: 0,
-        prof: { skin: '#DFA57B', cap: '#3B5B92', suit: '#5FA9A6', suitType: 'rashguard', goggles: '#5BB8E8', gogglesOn: true, tube: 'none', tubeOn: false },
+        prof: { skin: '#DFA57B', cap: '#3B5B92', suit: '#5FA9A6', suitType: 'rashguard', goggles: '#5BB8E8', gogglesOn: true, tube: 'none', tubeOn: false, capOn: true, hairStyle: 'bob', hairColor: '#24201E' },
         lines: ['호흡은 옆으로 살짝! 🫧', '발차기는 힘 빼고 엉덩이로~', '오늘 500m 완주 각!'] },
       { id: 'npc4', name: '초보수달', kind: 'lane', lane: 4, x: 214, dir: -1, speed: 10, pause: 0,
-        prof: { skin: '#FCE0C4', cap: '#F29BB5', suit: '#B79BE8', suitType: 'twopiece', goggles: '#F29BB5', gogglesOn: false, tube: 'donut', tubeOn: true },
+        prof: { skin: '#FCE0C4', cap: '#F29BB5', suit: '#B79BE8', suitType: 'twopiece', goggles: '#F29BB5', gogglesOn: false, tube: 'donut', tubeOn: true, capOn: false, hairStyle: 'pony', hairColor: '#D2692E' },
         lines: ['저 오늘 첫 강습이에요 >.<', '도넛튜브 없으면 무서워요 ㅠㅠ', '물에 얼굴 담그기 성공!'] },
-      { id: 'npc5', name: '지킴이쌤', kind: 'deck', x: 150, y: 50, facing: 1,
-        prof: { skin: '#F3C9A3', cap: '#F4C95D', suit: '#E2635C', suitType: 'rashguard', goggles: '#5BB8E8', gogglesOn: false, tube: 'none', tubeOn: false },
+      { id: 'npc5', name: '지킴이쌤', kind: 'sit', x: 132, y: 58, facing: 1,
+        prof: { skin: '#F3C9A3', cap: '#F4C95D', suit: '#E2635C', suitType: 'rashguard', goggles: '#5BB8E8', gogglesOn: false, tube: 'none', tubeOn: false, capOn: true, hairStyle: 'short', hairColor: '#6B4226' },
         lines: ['미끄럼 조심하세요~ 🩴', '물 마시고 가세요! 💧', '질서 있는 자유수영 부탁해요!'] },
-      { id: 'npc6', name: '딸기수모', kind: 'deck', x: 62, y: 148, facing: 1,
-        prof: { skin: '#FCE0C4', cap: '#E2635C', suit: '#F29BB5', suitType: 'onepiece', goggles: '#F4C95D', gogglesOn: true, tube: 'none', tubeOn: false },
+      { id: 'npc6', name: '딸기수모', kind: 'sit', x: 246, y: 58, facing: 1,
+        prof: { skin: '#FCE0C4', cap: '#E2635C', suit: '#F29BB5', suitType: 'onepiece', goggles: '#F4C95D', gogglesOn: true, tube: 'none', tubeOn: false, capOn: true, hairStyle: 'pony', hairColor: '#3B2A20' },
         lines: ['수경 김서림엔 물 한 방울! 🥽', '수건 챙겼어요? 🧺', '수모 색 예쁘죠? 딸기색!'] }
     ];
   }
@@ -538,17 +586,18 @@
 
     var profile = Object.assign({}, BASE_PROF, opts.profile || {});
     var running = false, rafId = 0, lastT = 0, time = 0, started = false;
-    var player = { x: 64, y: 100, facing: 1, moving: false, tx: null, ty: null, phase: 0, state: 'deck', splashed: false };
+    var player = { x: 64, y: 100, facing: 1, moving: false, tx: null, ty: null, phase: 0, state: 'deck', splashed: false, sit: null, sitPending: null };
     var keys = { up: false, down: false, left: false, right: false };
     var dpad = { up: false, down: false, left: false, right: false };
     var npcs = defaultNpcs().map(function (n, i) {
       n.phase = i * 1.7;
       n.lineIdx = i % n.lines.length;
-      n.nextSay = 1.0 + i * 1.15;
+      n.nextSay = 1.5 + i * 2.1;
       n.bubbleUntil = 0;
       n.pauseUntil = 0;
       n.y = n.kind === 'lane' ? LANE_CY[n.lane] : n.y;
       n.facing = n.kind === 'lane' ? n.dir : (n.facing || 1);
+      n.sitView = n.kind === 'sit' ? 'front' : null;
       return n;
     });
     var remotes = new Map();
@@ -577,7 +626,25 @@
     function isFloatProf(p) { return !!(p && p.tube && p.tube !== 'none' && p.tubeOn); }
 
     /* ─────────── 말풍선 & 이름표 ─────────── */
-    function headOffset(state) { return state === 'deck' ? 27 : (state === 'swim' ? 11 : 20); }
+    function headOffset(state) {
+      if (state === 'deck') return 27;
+      if (state === 'swim') return 11;
+      if (state === 'sit') return 23;
+      return 20;
+    }
+    // 기기 폭에 따라 동시에 뜨는 NPC 말풍선 개수 제한 (모바일 1~2, PC 2~3)
+    function npcBubbleCap() {
+      var w = (bubbleLayer && bubbleLayer.clientWidth) || window.innerWidth || 390;
+      if (w < 560) return 1;
+      if (w < 900) return 2;
+      return 3;
+    }
+    function activeNpcBubbles() {
+      var n = 0;
+      bubbles.forEach(function (b, key) { if (key.indexOf('npc:') === 0) n++; });
+      return n;
+    }
+    var bubbleSeq = 0;
 
     function showBubble(key, info) {
       var old = bubbles.get(key);
@@ -591,10 +658,12 @@
       var nm = document.createElement('b'); nm.className = 'bubble-name'; nm.textContent = info.name || ''; el.appendChild(nm);
       var tx = document.createElement('span'); tx.className = 'bubble-text'; tx.textContent = info.text || ''; el.appendChild(tx);
       bubbleLayer.appendChild(el);
-      bubbles.set(key, { el: el, until: time + (info.duration || 5) });
+      bubbles.set(key, { el: el, until: time + (info.duration || 5), kind: kind, seq: ++bubbleSeq });
       var tg = tags.get(key); if (tg) tg.el.classList.add('is-hidden');
+      if (layerWorthMeasuring()) positionOverlays();
       return el;
     }
+    function layerWorthMeasuring() { return !!(bubbleLayer && bubbleLayer.clientWidth > 0); }
     function ensureTag(key, text, cls) {
       var t = tags.get(key);
       if (!t) {
@@ -608,12 +677,12 @@
       return t;
     }
     function anchorOf(key) {
-      if (key === 'me') return { x: player.x, y: player.y - headOffset(player.state), state: player.state };
+      if (key === 'me') return { x: player.x, y: player.y - headOffset(player.sit ? 'sit' : player.state), state: player.sit ? 'sit' : player.state };
       if (key.indexOf('npc:') === 0) {
         var id = key.slice(4);
         for (var i = 0; i < npcs.length; i++) if (npcs[i].id === id) {
           var n = npcs[i];
-          var st = n.kind === 'lane' ? (isFloatProf(n.prof) ? 'float' : 'swim') : 'deck';
+          var st = n.kind === 'lane' ? (isFloatProf(n.prof) ? 'float' : 'swim') : (n.kind === 'sit' ? 'sit' : 'deck');
           return { x: n.x, y: n.y - headOffset(st), state: st };
         }
       }
@@ -623,24 +692,54 @@
       }
       return null;
     }
+    // 말풍선을 겹치지 않게 배치: 겹치면 위로 쌓아 올리고, 화면 밖으로 넘어가면 잠시 숨김
     function positionOverlays() {
       var layerW = bubbleLayer.clientWidth || 0;
+      if (!layerW) return;
+      var items = [];
       bubbles.forEach(function (b, key) {
         var a = anchorOf(key);
         if (!a) return;
-        // 말풍선 실제 크기를 재서 화면 밖으로 잘리지 않게 보정
-        if (b.half == null && layerW > 0) {
+        if (b.half == null || !b.measuredW) {
+          b.measuredW = b.el.offsetWidth;
           b.half = (b.el.offsetWidth / layerW * W) / 2;
           b.h = (b.el.offsetHeight / layerW * W);
         }
-        var half = (b.half != null) ? b.half : 50;
-        var bh = (b.h != null) ? b.h : 14;
+        var half = (b.half != null) ? b.half : 40;
+        var bh = (b.h != null) ? b.h : 13;
         var minX = Math.min(half + 2, W / 2), maxX = Math.max(W - half - 2, W / 2);
         var px = clamp(a.x, minX, maxX);
         var py = Math.max(a.y - 1, bh + 4);
-        b.el.style.left = (px / W * 100).toFixed(2) + '%';
-        b.el.style.top = (py / H * 100).toFixed(2) + '%';
+        var prio = key === 'me' ? 0 : (b.kind === 'npc' ? 2 : 1);
+        items.push({ key: key, b: b, px: px, py: py, half: half, bh: bh, prio: prio, seq: b.seq || 0 });
       });
+      // 우선순위(내 말풍선 > 원격 > NPC), 같은 순위는 먼저 뜬 것이 우선
+      items.sort(function (x, y) { return (x.prio - y.prio) || (x.seq - y.seq); });
+      var placed = [];
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var r = { l: it.px - it.half - 1, r: it.px + it.half + 1, t: it.py - it.bh - 1, b: it.py + 1 };
+        var ok = false;
+        for (var attempt = 0; attempt < 6; attempt++) {
+          var hit = null;
+          for (var j = 0; j < placed.length; j++) {
+            var p = placed[j];
+            if (r.l < p.r && r.r > p.l && r.t < p.b && r.b > p.t) { hit = p; break; }
+          }
+          if (!hit) { ok = true; break; }
+          var shift = r.b - hit.t + 2;
+          r.t -= shift; r.b -= shift;
+          if (r.t < 2) { ok = false; break; }
+        }
+        if (ok) {
+          placed.push(r);
+          it.b.el.style.left = (it.px / W * 100).toFixed(2) + '%';
+          it.b.el.style.top = ((r.b - 1) / H * 100).toFixed(2) + '%';
+          it.b.el.style.visibility = '';
+        } else {
+          it.b.el.style.visibility = 'hidden';
+        }
+      }
       tags.forEach(function (t, key) {
         var a = anchorOf(key);
         if (!a) return;
@@ -666,13 +765,29 @@
     }
 
     /* ─────────── NPC ─────────── */
-    function npcSay(npc, text) {
+    function npcSay(npc, text, force) {
+      // 동시에 뜨는 NPC 말풍선 상한: 넘으면 가장 오래된 NPC 말풍선을 내리고 말해요
+      if (force) {
+        var guard = 0;
+        while (activeNpcBubbles() >= npcBubbleCap() && guard++ < 8) {
+          var oldestKey = null, oldestSeq = Infinity;
+          bubbles.forEach(function (b, key) {
+            if (key.indexOf('npc:') === 0 && (b.seq || 0) < oldestSeq) { oldestSeq = b.seq || 0; oldestKey = key; }
+          });
+          if (!oldestKey) break;
+          var ob = bubbles.get(oldestKey);
+          if (ob && ob.el) ob.el.remove();
+          bubbles.delete(oldestKey);
+          var otg = tags.get(oldestKey); if (otg) otg.el.classList.remove('is-hidden');
+        }
+      }
       npc.bubbleUntil = time + 4.6;
       showBubble('npc:' + npc.id, { name: npc.name, text: text, kind: 'npc', duration: 4.6 });
       if (opts.onNpcChat) opts.onNpcChat({ name: npc.name, text: text });
     }
     function updateNpcs(dt) {
-      for (var i = 0; i < npcs.length; i++) {
+      var due = [], i;
+      for (i = 0; i < npcs.length; i++) {
         var n = npcs[i];
         if (n.kind === 'lane') {
           if (time < n.pauseUntil) {
@@ -687,13 +802,18 @@
             n.facing = n.dir;
           }
         } else {
-          n.phase += dt * 0.5;
+          n.phase += dt * 0.6;
         }
-        if (time >= n.nextSay) {
-          var line = n.lines[n.lineIdx % n.lines.length]; n.lineIdx++;
-          npcSay(n, line);
-          n.nextSay = time + 9 + Math.random() * 6;
-        }
+        if (time >= n.nextSay) due.push(n);
+      }
+      if (!due.length) return;
+      due.sort(function (a, b) { return a.nextSay - b.nextSay; });
+      for (var d = 0; d < due.length; d++) {
+        var nn = due[d];
+        if (activeNpcBubbles() >= npcBubbleCap()) { nn.nextSay = time + 0.45; continue; }
+        var line = nn.lines[nn.lineIdx % nn.lines.length]; nn.lineIdx++;
+        npcSay(nn, line);
+        nn.nextSay = time + 10 + Math.random() * 7;
       }
     }
     function react(kind, detail) {
@@ -704,9 +824,9 @@
       if (!n) return;
       if (kind === 'emote') {
         var line = REACT_EMOTE[detail] || '우와! ✨';
-        if (Math.random() < 0.7) npcSay(n, line);
+        if (Math.random() < 0.7) npcSay(n, line, true);
       } else if (kind === 'chat') {
-        if (Math.random() < 0.3) npcSay(n, REACT_CHAT[Math.floor(Math.random() * REACT_CHAT.length)]);
+        if (Math.random() < 0.3) npcSay(n, REACT_CHAT[Math.floor(Math.random() * REACT_CHAT.length)], true);
       }
     }
 
@@ -720,26 +840,47 @@
       if (keys.down || dpad.down) iy += 1;
 
       var inWaterBefore = isInWater(player.x, player.y);
-      var beforeState = inWaterBefore ? (isFloatProf(profile) ? 'float' : 'swim') : 'deck';
       var speed = inWaterBefore ? (isFloatProf(profile) ? 30 : 25) : 36;
       var moved = false;
 
-      if (ix || iy) {
-        player.tx = null; player.ty = null;
-        if (ix && iy) { ix *= 0.7071; iy *= 0.7071; }
-        player.x += ix * speed * dt; player.y += iy * speed * dt;
-        moved = true;
-        if (Math.abs(ix) > 0.15) player.facing = ix > 0 ? 1 : -1;
-      } else if (player.tx != null) {
-        var dx = player.tx - player.x, dy = player.ty - player.y;
-        var dist = Math.hypot(dx, dy);
-        if (dist < 1.6) { player.tx = null; player.ty = null; }
-        else {
-          var step = Math.min(dist, speed * dt);
-          player.x += dx / dist * step; player.y += dy / dist * step;
-          if (Math.abs(dx) > 0.4) player.facing = dx > 0 ? 1 : -1;
+      // 앉아 있다가 이동 입력이 들어오면 벌떡 일어나요
+      if (player.sit && (ix || iy)) {
+        player.sit = null; player.sitPending = null;
+        if (opts.isRemote && opts.isRemote()) sendMove();
+      }
+
+      if (!player.sit) {
+        if (ix || iy) {
+          player.tx = null; player.ty = null; player.sitPending = null;
+          if (ix && iy) { ix *= 0.7071; iy *= 0.7071; }
+          player.x += ix * speed * dt; player.y += iy * speed * dt;
           moved = true;
+          if (Math.abs(ix) > 0.15) player.facing = ix > 0 ? 1 : -1;
+        } else if (player.tx != null) {
+          var dx = player.tx - player.x, dy = player.ty - player.y;
+          var dist = Math.hypot(dx, dy);
+          if (dist < 1.6) {
+            player.tx = null; player.ty = null;
+            if (player.sitPending) {
+              var sp = player.sitPending;
+              player.sitPending = null;
+              player.sit = sp;
+              player.x = sp.x; player.y = sp.y;
+              player.facing = sp.facing || 1;
+              player.moving = false;
+              if (sp.onEdge) addRing(sp.x, sp.y + 2, 3);
+              if (opts.isRemote && opts.isRemote()) sendMove();
+              if (opts.onSit) opts.onSit(sp.kind);
+            }
+          } else {
+            var step = Math.min(dist, speed * dt);
+            player.x += dx / dist * step; player.y += dy / dist * step;
+            if (Math.abs(dx) > 0.4) player.facing = dx > 0 ? 1 : -1;
+            moved = true;
+          }
         }
+      } else {
+        player.phase += dt * 0.9;
       }
       player.moving = moved;
 
@@ -748,8 +889,8 @@
       player.y = clamp(player.y, 46, 175);
 
       var inWater = isInWater(player.x, player.y);
-      player.state = inWater ? (isFloatProf(profile) ? 'float' : 'swim') : 'deck';
-      if (inWater !== inWaterBefore) {
+      player.state = player.sit ? 'sit' : (inWater ? (isFloatProf(profile) ? 'float' : 'swim') : 'deck');
+      if (inWater !== inWaterBefore && !player.sit) {
         addSplash(player.x, player.y, 9); addRing(player.x, player.y, 5);
       }
       if (moved) player.phase += dt * (inWater ? 1.6 : 1.5);
@@ -795,7 +936,8 @@
 
       // 위치 기반 HUD 상태
       var label;
-      if (player.state === 'float') label = '튜브 타고 둥둥 🛟';
+      if (player.sit) label = (player.sit.kind === 'bed') ? '선베드에서 한숨 돌리는 중 🌴' : '풀장 턱에 걸터앉았어요 🪑';
+      else if (player.state === 'float') label = '튜브 타고 둥둥 🛟';
       else if (player.state === 'swim') label = player.moving ? '자유수영 중 🏊' : '물속에서 둥둥 🫧';
       else label = player.moving ? '데크 산책 중 🚶' : '데크에서 쉬는 중 🌴';
       if (label !== lastStateLabel) {
@@ -820,7 +962,8 @@
     function publicProfile() {
       return {
         nickname: profile.nickname, skin: profile.skin, cap: profile.cap, suit: profile.suit, suitType: profile.suitType,
-        goggles: profile.goggles, gogglesOn: profile.gogglesOn, tube: profile.tube, tubeOn: profile.tubeOn, towelOn: profile.towelOn
+        goggles: profile.goggles, gogglesOn: profile.gogglesOn, tube: profile.tube, tubeOn: profile.tubeOn, towelOn: profile.towelOn,
+        capOn: profile.capOn !== false, hairStyle: profile.hairStyle, hairColor: profile.hairColor
       };
     }
 
@@ -877,14 +1020,14 @@
       list.push({ y: player.y, draw: function () { drawPlayer(); } });
       for (var i = 0; i < npcs.length; i++) {
         (function (n) {
-          var st = n.kind === 'lane' ? (isFloatProf(n.prof) ? 'float' : 'swim') : 'deck';
-          list.push({ y: n.y, draw: function () { drawCharacter(ctx, { x: n.x, y: n.y, facing: n.facing || n.dir, prof: n.prof, phase: n.phase, state: st, moving: true, bob: n.phase, towel: false }, time); } });
+          var st = n.kind === 'lane' ? (isFloatProf(n.prof) ? 'float' : 'swim') : (n.kind === 'sit' ? 'sit' : 'deck');
+          list.push({ y: n.y, draw: function () { drawCharacter(ctx, { x: n.x, y: n.y, facing: n.facing || n.dir, prof: n.prof, phase: n.phase, state: st, moving: n.kind === 'lane', bob: n.phase, towel: false, sitView: n.sitView, onEdge: n.kind === 'sit' }, time); } });
         })(npcs[i]);
       }
       remotes.forEach(function (rp) {
         list.push({ y: rp.y, draw: function () {
-          var st = isInWater(rp.x, rp.y) ? (isFloatProf(rp.prof) ? 'float' : 'swim') : 'deck';
-          drawCharacter(ctx, { x: rp.x, y: rp.y, facing: rp.facing, prof: rp.prof, phase: rp.phase, state: st, moving: rp.moving, bob: rp.phase, towel: false }, time);
+          var st = rp.state === 'sit' ? 'sit' : (isInWater(rp.x, rp.y) ? (isFloatProf(rp.prof) ? 'float' : 'swim') : 'deck');
+          drawCharacter(ctx, { x: rp.x, y: rp.y, facing: rp.facing, prof: rp.prof, phase: rp.phase, state: st, moving: rp.moving, bob: rp.phase, towel: false, sitView: 'front', onEdge: true }, time);
         } });
       });
       list.sort(function (a, b) { return a.y - b.y; });
@@ -894,7 +1037,12 @@
     }
 
     function drawPlayer() {
-      var ch = { x: player.x, y: player.y, facing: player.facing, prof: profile, phase: player.phase, state: player.state, moving: player.moving, bob: 0.3, towel: true };
+      var sit = player.sit;
+      var ch = {
+        x: player.x, y: player.y, facing: sit ? (sit.facing || 1) : player.facing, prof: profile, phase: player.phase,
+        state: sit ? 'sit' : player.state, moving: player.moving, bob: 0.3, towel: true,
+        sitView: sit ? sit.view : 'front', onEdge: sit ? sit.onEdge !== false : true
+      };
       drawCharacter(ctx, ch, time);
     }
 
@@ -947,6 +1095,18 @@
       if (!rect.width || !rect.height) return;
       var lx = (e.clientX - rect.left) / rect.width * W;
       var ly = (e.clientY - rect.top) / rect.height * H;
+      // 앉아 있던 중이면 클릭한 곳으로 출발하며 일어나요
+      if (player.sit) { player.sit = null; if (opts.isRemote && opts.isRemote()) sendMove(); }
+      // 풀장 턱·선베드 근처를 누르면 그 자리에 걸터앉아요
+      var spot = findSitSpot(lx, ly);
+      if (spot) {
+        player.sitPending = spot;
+        player.tx = spot.x; player.ty = spot.y;
+        addRing(spot.x, spot.y, 2);
+        if (opts.onInteract) opts.onInteract();
+        return;
+      }
+      player.sitPending = null;
       player.tx = clamp(lx, 8, 312);
       player.ty = clamp(ly, 46, 175);
       addRing(player.tx, player.ty, 2);
@@ -1015,11 +1175,11 @@
         var rp = remotes.get(p.id);
         var prof = Object.assign({}, BASE_PROF, p.profile || {});
         if (!rp) {
-          rp = { id: p.id, x: p.x, y: p.y, tx: p.x, ty: p.y, facing: p.facing || 1, prof: prof, phase: Math.random() * 4, moving: false, lastSeen: time };
+          rp = { id: p.id, x: p.x, y: p.y, tx: p.x, ty: p.y, facing: p.facing || 1, prof: prof, phase: Math.random() * 4, moving: false, state: p.state || 'deck', lastSeen: time };
           remotes.set(p.id, rp);
           ensureTag('r:' + p.id, prof.nickname || '수영러', 'nametag--remote');
         }
-        rp.tx = p.x; rp.ty = p.y; rp.facing = p.facing || rp.facing; rp.prof = prof; rp.moving = !!p.moving; rp.lastSeen = time;
+        rp.tx = p.x; rp.ty = p.y; rp.facing = p.facing || rp.facing; rp.prof = prof; rp.moving = !!p.moving; rp.state = p.state || 'deck'; rp.lastSeen = time;
       },
       receiveChat: function (p) {
         if (!p || !p.id) return;
@@ -1040,37 +1200,137 @@
   }
 
   /* ═══════════════════════════════════════════════════════════════════
-     꾸미기 미리보기 (84×56, 2배 확대)
+     캐릭터 생성기 큰 프리뷰 — 정면 서기 · 앉기 · 수영 · 튜브 4포즈
+     논리 168×84 화소(2배 캔버스), IMG_3149 감성의 따뜻한 도트 풀장
      ═══════════════════════════════════════════════════════════════════ */
-  function drawPreview(canvas, prof) {
+  var CREATOR_W = 168, CREATOR_H = 84;
+  var CREATOR_SPARKLES = [
+    [78, 44, 0.3], [112, 60, 1.9], [90, 70, 3.1], [126, 46, 4.0], [66, 62, 5.2], [152, 72, 2.4], [104, 40, 0.9]
+  ];
+  function drawCreatorPreview(canvas, prof, t) {
     var g = canvas.getContext('2d');
     g.imageSmoothingEnabled = false;
-    var w = canvas.width, h = canvas.height;
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = '#F7EAD0'; g.fillRect(0, 0, w, h);
-    // 데크
-    g.fillStyle = '#C78D56'; g.fillRect(0, 40, w, 16);
-    g.fillStyle = '#D39A63'; g.fillRect(0, 41, w, 1);
-    g.fillStyle = '#B87A45'; g.fillRect(0, 46, w, 1); g.fillRect(0, 51, w, 1);
-    // 작은 물 블록
-    g.fillStyle = '#45A9D3'; g.fillRect(44, 5, 37, 31);
-    g.fillStyle = '#66C4E8'; g.fillRect(44, 5, 37, 2);
-    g.fillStyle = '#2F86AE'; g.fillRect(44, 34, 37, 2);
-    g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(50, 12, 4, 1); g.fillRect(68, 24, 4, 1);
-    g.fillStyle = '#D87E5E'; g.fillRect(41, 2, 43, 3); g.fillRect(41, 36, 43, 7);
-
+    var s = canvas.width / CREATOR_W;
     var p = Object.assign({}, BASE_PROF, prof || {});
+    t = t || 0;
     g.save();
-    g.scale(1.7, 1.7);
-    drawStanding(g, 8, 32, p, 1, 0, false, false, 0);
-    if (p.tube && p.tube !== 'none' && p.tubeOn) drawFloating(g, 31, 19, p, 0.6, 0.3, 1);
-    else drawSwimming(g, 30, 18, p, 0.6, 1.3, 1);
+    g.scale(s, s);
+
+    // 1) 맨 위 크림 벽 + 우드 데크
+    g.fillStyle = '#F1DFC0'; g.fillRect(0, 0, CREATOR_W, 4);
+    g.fillStyle = '#E3CDA8'; g.fillRect(0, 3, CREATOR_W, 1);
+    g.fillStyle = '#5A3921'; g.fillRect(0, 4, CREATOR_W, 1);
+    g.fillStyle = '#C78D56'; g.fillRect(0, 5, CREATOR_W, 26);
+    for (var dy = 5; dy < 31; dy += 5) {
+      g.fillStyle = '#B87A45'; g.fillRect(0, dy, CREATOR_W, 1);
+      g.fillStyle = '#D39A63'; g.fillRect(0, dy + 1, CREATOR_W, 1);
+      var off = (((dy - 5) / 5) | 0) % 2 ? 4 : 12;
+      for (var dx = off; dx < CREATOR_W; dx += 18) { g.fillStyle = '#B87A45'; g.fillRect(dx, dy + 1, 1, 4); }
+    }
+
+    // 작은 파라솔 (데크 왼쪽 위)
+    (function () {
+      var cx = 12, cy = 12, r = 8;
+      for (var yy = -r; yy <= r; yy++) {
+        for (var xx = -r; xx <= r; xx++) {
+          if (yy > 0 && Math.abs(xx) > 2) continue;
+          var d2 = xx * xx + yy * yy;
+          if (d2 > r * r) continue;
+          if (d2 > (r - 1) * (r - 1)) { g.fillStyle = '#4B2E21'; g.fillRect(cx + xx, cy + yy, 1, 1); continue; }
+          var seg = Math.floor((Math.atan2(yy, xx) + Math.PI) / (Math.PI / 4));
+          g.fillStyle = (seg % 2 === 0) ? '#F4C95D' : '#FFFBF0';
+          g.fillRect(cx + xx, cy + yy, 1, 1);
+        }
+      }
+      g.fillStyle = '#4B2E21'; g.fillRect(cx, cy + r, 1, 10);
+      g.fillStyle = '#D9E3E8'; g.fillRect(cx, cy + r, 1, 9);
+      g.fillStyle = '#8E4A34'; g.fillRect(cx - 2, cy + r + 10, 5, 1);
+    })();
+
+    // 작은 야자수 (데크 오른쪽 위)
+    (function () {
+      var cx = 157, cy = 13, r = 7;
+      for (var i = 0; i < 6; i++) {
+        var a = (i / 6) * Math.PI * 2 + 0.4;
+        for (var k = 2; k <= r; k++) {
+          var lx = Math.round(cx + Math.cos(a) * k), ly = Math.round(cy + Math.sin(a) * k * 0.8);
+          g.fillStyle = (i % 2) ? '#4F924F' : '#69B45F';
+          g.fillRect(lx, ly, 2, 1);
+        }
+      }
+      g.fillStyle = '#8B5A2B'; g.fillRect(cx - 1, cy, 3, 3);
+      g.fillStyle = '#F4C95D'; g.fillRect(cx, cy + 1, 1, 1);
+    })();
+
+    // 2) 풀장 크림 테두리 (y 31..35)
+    g.fillStyle = '#8E4A34'; g.fillRect(0, 30, CREATOR_W, 1);
+    g.fillStyle = '#F4E7CF'; g.fillRect(0, 31, CREATOR_W, 5);
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 31, CREATOR_W, 1);
+    g.fillStyle = '#D8C5A2';
+    for (var tx = 0; tx < CREATOR_W; tx += 8) g.fillRect(tx, 32, 1, 3);
+    g.fillRect(0, 35, CREATOR_W, 1);
+
+    // 3) 물 (y 36..84)
+    g.fillStyle = '#45A9D3'; g.fillRect(0, 36, CREATOR_W, CREATOR_H - 36);
+    for (var wy = 36; wy < CREATOR_H; wy += 8) {
+      for (var wx = 0; wx < CREATOR_W; wx += 8) {
+        var k2 = (((wx / 8) | 0) + ((wy - 36) / 8 | 0)) % 2;
+        g.fillStyle = k2 ? '#47A9D2' : '#4DB1DA';
+        g.fillRect(wx, wy, 8, Math.min(8, CREATOR_H - wy));
+      }
+    }
+    g.fillStyle = 'rgba(31,116,153,.25)';
+    for (var gy = 44; gy <= CREATOR_H; gy += 8) g.fillRect(0, gy, CREATOR_W, 1);
+    for (var gx = 0; gx <= CREATOR_W; gx += 8) g.fillRect(gx, 36, 1, CREATOR_H - 36);
+    g.fillStyle = '#2F86AE'; g.fillRect(0, 36, CREATOR_W, 2);
+    g.fillStyle = 'rgba(150,225,250,.28)'; g.fillRect(0, 38, CREATOR_W, 2);
+
+    // 레인 로프 (y 72)
+    (function () {
+      var ry = 73, cols = ['#E2635C', '#F7EAD0', '#4D7FD0', '#F7EAD0'];
+      g.fillStyle = 'rgba(25,95,130,.32)'; g.fillRect(0, ry + 2, CREATOR_W, 1);
+      var i = 0;
+      for (var x = 0; x <= CREATOR_W - 3; x += 4, i++) {
+        g.fillStyle = cols[i % 4]; g.fillRect(x, ry, 3, 2);
+        g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(x, ry, 1, 1);
+      }
+    })();
+
+    // 반짝이는 물빛
+    for (var i = 0; i < CREATOR_SPARKLES.length; i++) {
+      var sp = CREATOR_SPARKLES[i];
+      var v = Math.sin(t * 2 + sp[2]);
+      if (v > 0.45) {
+        var a = Math.min(1, (v - 0.45) * 2.4);
+        g.fillStyle = 'rgba(255,255,255,' + (0.85 * a).toFixed(2) + ')';
+        g.fillRect(sp[0], sp[1], 1, 1);
+        if (v > 0.85) { g.fillRect(sp[0] - 1, sp[1], 3, 1); g.fillRect(sp[0], sp[1] - 1, 1, 3); }
+      }
+    }
+
+    if (window.SwimSprites) {
+      // ① 정면 서기 (데크)
+      SwimSprites.drawStanding(g, 24, 30, p, 1, 0, false, false);
+      // ② 풀장 턱에 걸터앉기
+      SwimSprites.drawSitting(g, 60, 35, p, t, true);
+      // ③ 수영 (옆모습)
+      SwimSprites.drawSwimming(g, 102, 54, p, t, t * 2.2, 1);
+      // ④ 튜브 타고 둥둥 (튜브 '없음'이면 도넛 예시로 보여줘요)
+      var fp = Object.assign({}, p);
+      if (!fp.tube || fp.tube === 'none') fp.tube = 'donut';
+      SwimSprites.drawFloating(g, 140, 56, fp, t, 0.4);
+    }
     g.restore();
+  }
+
+  function drawPreview(canvas, prof) {
+    drawCreatorPreview(canvas, prof, 0.6);
   }
 
   window.SwimWorld = {
     create: create,
     drawPreview: drawPreview,
+    drawCreatorPreview: drawCreatorPreview,
     WORLD: { W: W, H: H, POOL: POOL }
   };
 })();

@@ -41,9 +41,13 @@ create table if not exists public.profiles (
   suit_type text not null default 'onepiece' check (suit_type in ('onepiece', 'twopiece', 'rashguard')),
   goggles text not null default '#5BB8E8',
   tube text not null default 'duck' check (tube in ('none', 'duck', 'donut', 'flamingo')),
+  avatar jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- v3 캐릭터 생성기: 기존 DB에도 avatar jsonb 컬럼을 안전하게 추가 (재실행 가능)
+-- avatar = { v:3, capOn, hairStyle, hairColor, suitType, hasCharacter, gogglesOn, tube, tubeOn }
+alter table public.profiles add column if not exists avatar jsonb;
 
 -- ───────────────────────────────────────────────
 -- 2. swim_logs — 개인 수영 기록 (본인만 조회)

@@ -109,12 +109,18 @@
   function bindModals() {
     $$('.modal').forEach(function (m) {
       m.addEventListener('click', function (e) {
-        if (e.target.closest('[data-close]')) closeModal(m);
+        if (!e.target.closest('[data-close]')) return;
+        if (m.id === 'creatorModal') { closeCreator(); return; }
+        closeModal(m);
       });
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      $$('.modal').forEach(function (m) { if (!m.hidden) closeModal(m); });
+      $$('.modal').forEach(function (m) {
+        if (m.hidden) return;
+        if (m.id === 'creatorModal') { closeCreator(); return; }
+        closeModal(m);
+      });
       var pop = $('#emotePop'); if (pop) pop.hidden = true;
     });
   }
@@ -1353,6 +1359,7 @@
     } catch (e) { console.error(e); }
     if (world) world.setProfile(profile);
     if (bus && bus.track) bus.track({ nickname: profile.nickname, profile: world ? world.getProfileSnapshot() : null });
+    if (world && world.sendMoveNow) world.sendMoveNow();
     updateProfileUI();
     updateHotbar();
   }
@@ -1366,8 +1373,12 @@
     var cv = $('#miniAvatar'); if (!cv || !cv.getContext) return;
     var g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     g.fillStyle = '#FBE9C4'; g.fillRect(0, 0, cv.width, cv.height);
+    if (window.SwimSprites && SwimSprites.drawPortrait) {
+      SwimSprites.drawPortrait(g, 0, 0, cv.width, cv.height, profile);
+      return;
+    }
     var spr = (window.SwimSprites && SwimSprites.spriteFor) ? SwimSprites.spriteFor('stand', profile) : null;
-    if (spr) g.drawImage(spr, 0, 0, spr.width, 14, 0, 0, cv.width, cv.height);
+    if (spr) g.drawImage(spr, 3, 0, 14, 14, 0, 0, cv.width, cv.height);
   }
   function updateHotbar() {
     var tubeOn = !!(profile.tubeOn && profile.tube !== 'none');
@@ -1428,17 +1439,24 @@
   }
 
   /* ═══════════════════════════════════════════════════════════════════
-     캐릭터 꾸미기 모달
+     내 수영 캐릭터 만들기 (첫 접속 온보딩 + 꾸미기)
      ═══════════════════════════════════════════════════════════════════ */
   var SKINS = [
     { v: '#FCE0C4', n: '밝은 피부' }, { v: '#F3C9A3', n: '웜 피부' }, { v: '#DFA57B', n: '태닝 피부' }, { v: '#B77A55', n: '딥 피부' }
   ];
+  var HAIR_COLORS = [
+    { v: '#3B2A20', n: '흑갈' }, { v: '#6B4226', n: '초코' }, { v: '#E8C25A', n: '금발' },
+    { v: '#8B4A2B', n: '체스트넛' }, { v: '#D2692E', n: '오렌지' }, { v: '#24201E', n: '흑발' }
+  ];
   var CAP_COLORS = ['#E2635C', '#F4C95D', '#66C9A8', '#5BB8E8', '#B79BE8', '#F29BB5', '#3B5B92', '#7C5028', '#F5EFE2', '#3A3A3A'];
   var SUIT_COLORS = ['#45A9D3', '#E2635C', '#5FA9A6', '#F4C95D', '#B79BE8', '#F29BB5', '#3B5B92', '#3F8F5A', '#E88B3C', '#3A3A3A'];
   var GOGGLES_COLORS = ['#5BB8E8', '#F29BB5', '#F4C95D', '#66C9A8', '#B79BE8', '#F5EFE2'];
-  var SUIT_TYPE_OPTS = [{ v: 'onepiece', n: '원피스' }, { v: 'twopiece', n: '투피스' }, { v: 'rashguard', n: '래시가드' }];
-  var TUBE_OPTS = [{ v: 'none', n: '없음', i: '∅' }, { v: 'duck', n: '오리', i: '🦆' }, { v: 'donut', n: '도넛', i: '🍩' }, { v: 'flamingo', n: '플라밍고', i: '🦩' }];
+  var SUIT_TYPE_OPTS = [{ v: 'onepiece', n: '원피스' }, { v: 'twopiece', n: '투피스' }, { v: 'shorts', n: '반바지' }, { v: 'rashguard', n: '래시가드' }];
+  var TUBE_OPTS = [{ v: 'none', n: '없음', i: '∅' }, { v: 'duck', n: '핑크 오리', i: '🦆' }, { v: 'donut', n: '노란 도넛', i: '🍩' }, { v: 'flamingo', n: '플라밍고', i: '🦩' }];
+  var HAIR_STYLE_OPTS = [{ v: 'short', n: '짧은 머리' }, { v: 'bob', n: '단발' }, { v: 'long', n: '긴 머리' }, { v: 'pony', n: '포니테일' }];
   var draft = null;
+  var creatorMode = 'edit';         // 'onboarding' | 'edit'
+  var creatorRaf = 0;
 
   function renderSwatches(container, colors, field, withNames) {
     container.innerHTML = colors.map(function (c) {
@@ -1447,77 +1465,148 @@
       return '<button type="button" class="swatch" data-field="' + field + '" data-val="' + esc(v) + '" aria-label="' + esc(n || v) + '" title="' + esc(n || v) + '" style="background:' + esc(v) + '"></button>';
     }).join('');
   }
-  function refreshCustomizeUI() {
+  function pickOne(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function refreshCreatorUI() {
     if (!draft) return;
-    $$('#customizeModal .swatch').forEach(function (b) {
+    $$('#creatorModal .swatch').forEach(function (b) {
       b.classList.toggle('is-sel', draft[b.getAttribute('data-field')] === b.getAttribute('data-val'));
     });
     $$('#segSuitType button').forEach(function (b) { b.classList.toggle('is-sel', draft.suitType === b.getAttribute('data-val')); });
+    $$('#segHairStyle button').forEach(function (b) { b.classList.toggle('is-sel', draft.hairStyle === b.getAttribute('data-val')); });
     $$('#tubeOptions button').forEach(function (b) { b.classList.toggle('is-sel', draft.tube === b.getAttribute('data-val')); });
-    $('#customNick').value = draft.nickname || '';
-    if (window.SwimWorld && SwimWorld.drawPreview) SwimWorld.drawPreview($('#previewCanvas'), draft);
+    $$('#segCapOn button').forEach(function (b) { b.classList.toggle('is-sel', (draft.capOn !== false) === (b.getAttribute('data-val') === 'on')); });
+    $$('#segGogglesOn button').forEach(function (b) { b.classList.toggle('is-sel', (draft.gogglesOn !== false) === (b.getAttribute('data-val') === 'on')); });
+    var nickEl = $('#creatorNick');
+    if (nickEl && document.activeElement !== nickEl) nickEl.value = draft.nickname || '';
   }
+
+  function drawCreatorFrame(ts) {
+    if (!draft) { creatorRaf = 0; return; }
+    var t = (ts || 0) / 1000;
+    if (window.SwimWorld && SwimWorld.drawCreatorPreview) SwimWorld.drawCreatorPreview($('#creatorCanvas'), draft, t);
+    creatorRaf = requestAnimationFrame(drawCreatorFrame);
+  }
+  function startCreatorPreview() {
+    if (creatorRaf || !$('#creatorCanvas')) return;
+    creatorRaf = requestAnimationFrame(drawCreatorFrame);
+  }
+  function stopCreatorPreview() {
+    if (creatorRaf) cancelAnimationFrame(creatorRaf);
+    creatorRaf = 0;
+  }
+
   function initCustomize() {
     renderSwatches($('#swSkin'), SKINS, 'skin', true);
+    renderSwatches($('#swHairColor'), HAIR_COLORS, 'hairColor', true);
     renderSwatches($('#swCap'), CAP_COLORS, 'cap');
     renderSwatches($('#swSuit'), SUIT_COLORS, 'suit');
     renderSwatches($('#swGoggles'), GOGGLES_COLORS, 'goggles');
     $('#segSuitType').innerHTML = SUIT_TYPE_OPTS.map(function (o) {
       return '<button type="button" data-val="' + o.v + '">' + o.n + '</button>';
     }).join('');
+    $('#segHairStyle').innerHTML = HAIR_STYLE_OPTS.map(function (o) {
+      return '<button type="button" data-val="' + o.v + '">' + o.n + '</button>';
+    }).join('');
     $('#tubeOptions').innerHTML = TUBE_OPTS.map(function (o) {
       return '<button type="button" data-val="' + o.v + '">' + o.i + ' ' + o.n + '</button>';
     }).join('');
 
-    $('#customizeModal').addEventListener('click', function (e) {
+    $('#creatorModal').addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) return;   // data-close 는 bindModals 에서 처리 (온보딩에선 무시)
+      if (!draft) return;
       var sw = e.target.closest('.swatch');
       if (sw) {
         draft[sw.getAttribute('data-field')] = sw.getAttribute('data-val');
-        refreshCustomizeUI();
+        refreshCreatorUI();
         return;
       }
       var seg = e.target.closest('#segSuitType button');
-      if (seg) { draft.suitType = seg.getAttribute('data-val'); refreshCustomizeUI(); return; }
+      if (seg) { draft.suitType = seg.getAttribute('data-val'); refreshCreatorUI(); return; }
+      var hs = e.target.closest('#segHairStyle button');
+      if (hs) { draft.hairStyle = hs.getAttribute('data-val'); refreshCreatorUI(); return; }
+      var co = e.target.closest('#segCapOn button');
+      if (co) { draft.capOn = co.getAttribute('data-val') === 'on'; refreshCreatorUI(); return; }
+      var gg = e.target.closest('#segGogglesOn button');
+      if (gg) { draft.gogglesOn = gg.getAttribute('data-val') === 'on'; refreshCreatorUI(); return; }
       var tb = e.target.closest('#tubeOptions button');
       if (tb) {
         var v = tb.getAttribute('data-val');
         draft.tube = v; draft.tubeOn = (v !== 'none');
-        refreshCustomizeUI();
+        refreshCreatorUI();
       }
     });
-    $('#customNick').addEventListener('input', function () {
+    $('#creatorNick').addEventListener('input', function () {
       if (!draft) return;
-      draft.nickname = $('#customNick').value;
-      if (window.SwimWorld && SwimWorld.drawPreview) SwimWorld.drawPreview($('#previewCanvas'), draft);
+      draft.nickname = $('#creatorNick').value;
     });
-    $('#customRandom').addEventListener('click', function () {
+    $('#creatorRandom').addEventListener('click', function () {
       if (!draft) return;
-      function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
-      draft.skin = pick(SKINS).v;
-      draft.cap = pick(CAP_COLORS);
-      draft.suit = pick(SUIT_COLORS);
-      draft.goggles = pick(GOGGLES_COLORS);
-      draft.suitType = pick(SUIT_TYPE_OPTS).v;
-      draft.tube = pick(TUBE_OPTS).v;
+      draft.skin = pickOne(SKINS).v;
+      draft.hairColor = pickOne(HAIR_COLORS).v;
+      draft.hairStyle = pickOne(HAIR_STYLE_OPTS).v;
+      draft.capOn = Math.random() < 0.55;
+      draft.cap = pickOne(CAP_COLORS);
+      draft.suit = pickOne(SUIT_COLORS);
+      draft.goggles = pickOne(GOGGLES_COLORS);
+      draft.gogglesOn = Math.random() < 0.72;
+      draft.suitType = pickOne(SUIT_TYPE_OPTS).v;
+      draft.tube = pickOne(TUBE_OPTS).v;
       draft.tubeOn = draft.tube !== 'none';
-      refreshCustomizeUI();
+      refreshCreatorUI();
+      toast('🎲 랜덤으로 뽑았어요!');
     });
-    $('#customSave').addEventListener('click', async function () {
-      if (!draft) return;
-      var nick = String(draft.nickname || '').trim().slice(0, 12);
-      if (!nick) { toast('닉네임을 한 글자 이상 적어 주세요!'); $('#customNick').focus(); return; }
-      draft.nickname = nick;
-      await applyProfile(draft);
-      closeModal($('#customizeModal'));
-      toast('캐릭터를 저장했어요! ✨');
-    });
-    $('#topCustomize').addEventListener('click', openCustomize);
+    $('#creatorEnter').addEventListener('click', saveCreator);
+    $('#topCustomize').addEventListener('click', function () { openCustomize(false); });
   }
-  function openCustomize() {
+
+  function openCustomize(onboarding) {
     draft = Object.assign({}, profile);
-    refreshCustomizeUI();
+    if (onboarding) {
+      creatorMode = 'onboarding';
+      if (!profile.nickname || profile.nickname === '어푸수달') draft.nickname = '';
+      $('#creatorTitle').textContent = '내 도트 캐릭터 만들기';
+      $('#creatorSub').textContent = '나만의 수영 캐릭터를 만들고 어푸어푸 풀장으로 입장해요!';
+      $('#creatorEnter').textContent = '이 캐릭터로 입장하기!';
+      $('#creatorClose').hidden = true;
+      $('#creatorCancel').hidden = true;
+    } else {
+      creatorMode = 'edit';
+      $('#creatorTitle').textContent = '🎨 내 캐릭터 꾸미기';
+      $('#creatorSub').textContent = '바꾸면 4가지 포즈 미리보기에 바로 반영돼요!';
+      $('#creatorEnter').textContent = '저장하고 풀장으로!';
+      $('#creatorClose').hidden = false;
+      $('#creatorCancel').hidden = false;
+    }
+    refreshCreatorUI();
+    var fieldsEl = $('#creatorFields'); if (fieldsEl) fieldsEl.scrollTop = 0;
     var pop = $('#emotePop'); if (pop) pop.hidden = true;
-    openModal($('#customizeModal'));
+    openModal($('#creatorModal'));
+    startCreatorPreview();
+  }
+  function closeCreator() {
+    if (creatorMode === 'onboarding') return;   // 첫 입장 전에는 닫지 않아요
+    stopCreatorPreview();
+    closeModal($('#creatorModal'));
+  }
+  async function saveCreator() {
+    if (!draft) return;
+    var nickEl = $('#creatorNick');
+    if (nickEl && nickEl.value != null) draft.nickname = nickEl.value;
+    var nick = String(draft.nickname || '').trim().slice(0, 12);
+    if (!nick) { toast('닉네임을 한 글자 이상 적어 주세요!'); if (nickEl) nickEl.focus(); return; }
+    draft.nickname = nick;
+    draft.hasCharacter = true;
+    var wasOnboarding = creatorMode === 'onboarding';
+    await applyProfile(Object.assign({}, draft, { hasCharacter: true }));
+    stopCreatorPreview();
+    closeModal($('#creatorModal'));
+    if (wasOnboarding) {
+      toast('🌸 풀장에 입장했어요! ' + nick + '님, 어푸어푸~ 🏊');
+      if (world && world.emote) world.emote('👋');
+    } else {
+      toast('캐릭터를 저장했어요! ✨');
+    }
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -1556,6 +1645,9 @@
     updateHotbar();
     updateOnline();
     startClock();
+
+    // 첫 접속: 아직 캐릭터를 만들지 않았으면 「내 도트 캐릭터 만들기」를 먼저 보여줘요
+    if (!profile.hasCharacter) openCustomize(true);
 
     await Promise.all([loadReviews(), loadItems(), loadQna(), loadLogs(), loadTips(), loadMarket()]);
     renderPools();

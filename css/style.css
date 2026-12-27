@@ -1011,24 +1011,6 @@ input:focus, select:focus, textarea:focus {
 }
 .modal-head { display: flex; align-items: center; justify-content: space-between; padding-right: 34px; margin-bottom: 8px; }
 .modal-head h2 { margin: 0; font-family: var(--pixel); font-weight: 400; font-size: 18px; }
-.customize-card { width: min(640px, 100%); }
-.customize-body { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 12px; align-items: start; }
-.preview-box {
-  background: #E9D6B4;
-  border: 3px solid var(--ink);
-  border-radius: 10px;
-  padding: 8px;
-  display: flex; flex-direction: column; align-items: center; gap: 5px;
-}
-#previewCanvas {
-  width: 168px; height: 112px;
-  border: 2px solid var(--ink);
-  border-radius: 6px;
-  image-rendering: pixelated;
-  background: #F7EAD0;
-}
-.preview-hint { margin: 0; font-size: 10.5px; color: var(--ink-soft); text-align: center; line-height: 1.35; }
-.customize-fields { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatch {
   width: 28px; height: 28px;
@@ -1054,6 +1036,60 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 2px 0 rgba(90, 57, 33, .55);
 }
 .seg button.is-sel, .tube-options button.is-sel { background: var(--gold); box-shadow: 0 2px 0 rgba(90, 57, 33, .55), 0 0 0 2px #FFF3D6 inset; }
+
+/* ═══════════ 내 수영 캐릭터 만들기 (IMG_3149 감싱 크림·카라멜 나무 프레임) ═══════════ */
+.creator-card { width: min(920px, 100%); max-width: 920px; padding: 0; background: transparent; border: none; box-shadow: none; overflow: visible; }
+.creator-frame {
+  width: 100%; display: flex; flex-direction: column; gap: 8px;
+  max-height: min(90dvh, 820px);
+  padding: 9px;
+  background: linear-gradient(#EFC183, #D38F50);
+  border: 4px solid #4B2E21; border-radius: 18px;
+  box-shadow: inset 0 0 0 2px #FBE1B5, inset 0 -4px 0 #B8773E, 0 8px 0 rgba(58, 36, 20, .35);
+}
+.creator-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: linear-gradient(#FFF8EA, #F7EAD0); border: 2.5px solid #4B2E21; border-radius: 11px;
+  padding: 7px 10px; box-shadow: inset 0 -3px 0 #E2C79B;
+}
+.creator-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.creator-badge { width: 34px; height: 34px; flex: none; display: grid; place-items: center; font-size: 19px; background: var(--gold); border: 2.5px solid #4B2E21; border-radius: 9px; box-shadow: inset 0 -3px 0 #D19E36; }
+.creator-head h2 { margin: 0; font-family: var(--pixel); font-weight: 400; font-size: 19px; color: #4B2E21; line-height: 1.25; }
+.creator-sub { margin: 1px 0 0; font-size: 11.5px; color: #7A5535; line-height: 1.3; }
+.creator-close { position: static; flex: none; }
+.creator-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; min-height: 0; flex: 1 1 auto; overflow: hidden; }
+.creator-preview {
+  display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0;
+  background: #F7EAD0; border: 2.5px solid #4B2E21; border-radius: 11px; padding: 8px;
+  box-shadow: inset 0 -4px 0 #E2C79B;
+}
+.creator-tips { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.creator-tips li { font-size: 11px; line-height: 1.35; color: #7A5535; background: #FFF8EA; border: 1.5px solid #E2C79B; border-radius: 6px; padding: 3px 7px; }
+.creator-tips b { color: #B85E42; font-weight: 700; }
+.creator-canvas-frame { border: 2.5px solid #4B2E21; border-radius: 8px; overflow: hidden; background: #45A9D3; box-shadow: 0 3px 0 rgba(75, 46, 33, .3); }
+#creatorCanvas { display: block; width: 100%; aspect-ratio: 2 / 1; height: auto; image-rendering: pixelated; }
+.creator-poses { position: relative; height: 14px; margin-top: 2px; }
+.creator-poses span { position: absolute; transform: translateX(-50%); font-family: var(--pixel); font-size: 10px; color: #6B4526; white-space: nowrap; }
+.creator-poses span:nth-child(1) { left: 14%; }
+.creator-poses span:nth-child(2) { left: 36%; }
+.creator-poses span:nth-child(3) { left: 61%; }
+.creator-poses span:nth-child(4) { left: 83%; }
+.creator-fields {
+  display: flex; flex-direction: column; gap: 7px; min-width: 0; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  background: #FFF8EA; border: 2.5px solid #4B2E21; border-radius: 11px; padding: 9px 10px;
+  box-shadow: inset 0 -4px 0 #E2C79B;
+}
+.cgroup { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 6px; align-items: center; }
+.cgroup-label { font-family: var(--pixel); font-size: 10.5px; color: #7A5535; line-height: 1.2; }
+.cgroup-body { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-width: 0; }
+.creator-nick-field { margin: 0; font-family: var(--pixel); font-size: 10.5px; color: #7A5535; gap: 3px; }
+.creator-nick-field input { font-family: var(--body); font-size: 14px; }
+.creator-foot { flex: none; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 0 2px 2px; }
+.creator-enter { flex: 0 1 auto; padding-left: 18px; padding-right: 18px; }
+.creator-fields .swatch { width: 26px; height: 26px; }
+.creator-fields .seg, .creator-fields .tube-options { gap: 4px; }
+.creator-fields .seg button, .creator-fields .tube-options button { padding: 5px 8px; font-size: 10.5px; min-height: 30px; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 
 /* ─────────────── 토스트 ─────────────── */
@@ -1140,8 +1176,10 @@ input:focus, select:focus, textarea:focus {
   .clock-card .clock-ico { width: 21px; height: 21px; font-size: 11px; }
   .clock-card b { font-size: 12px; padding: 1px 5px; }
   .online-card { font-size: 9px; padding: 1px 5px; }
-  .dpad { left: 4px; bottom: 58px; grid-template-columns: repeat(3, 21px); grid-template-rows: repeat(3, 21px); }
-  .dpad button { width: 21px; height: 21px; font-size: 9.5px; }
+  .dpad { left: 4px; bottom: 56px; grid-template-columns: repeat(3, 19px); grid-template-rows: repeat(3, 19px); opacity: .68; }
+  .dpad button { width: 19px; height: 19px; font-size: 8.5px; border-width: 1.5px; border-radius: 4px; background: rgba(247, 234, 208, .58); box-shadow: 0 1px 0 rgba(90, 57, 33, .45); }
+  .dpad button.is-down { opacity: 1; background: var(--gold); }
+  .dpad button:active { opacity: 1; }
   .hint-bar { display: none; }
   .emote-pop { bottom: 58px; }
   .emote-pop button { width: 32px; height: 32px; font-size: 17px; }
@@ -1206,11 +1244,22 @@ input:focus, select:focus, textarea:focus {
     box-shadow: 0 -6px 0 rgba(0, 0, 0, .2);
     padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
   }
-  .customize-card { width: 100%; }
-  .customize-body { grid-template-columns: 1fr; gap: 10px; }
-  .preview-box { flex-direction: row; justify-content: center; gap: 10px; }
-  #previewCanvas { width: 126px; height: 84px; }
-  .preview-hint { max-width: 150px; text-align: left; }
+  .creator-card { width: 100%; }
+  .creator-frame { border-radius: 16px 16px 0 0; border-left: none; border-right: none; border-bottom: none; max-height: 94dvh; padding: 7px 7px calc(7px + env(safe-area-inset-bottom)); }
+  .creator-head { padding: 6px 8px; }
+  .creator-badge { width: 30px; height: 30px; font-size: 17px; }
+  .creator-head h2 { font-size: 16px; }
+  .creator-sub { font-size: 10.5px; }
+  .creator-body { display: flex; flex-direction: column; gap: 6px; }
+  .creator-preview { padding: 6px; flex: none; }
+  .creator-fields { max-height: 33dvh; padding: 7px 8px; }
+  .cgroup { grid-template-columns: 54px minmax(0, 1fr); gap: 5px; }
+  .cgroup-label { font-size: 10px; }
+  .creator-poses span { font-size: 9px; }
+  .creator-tips { display: none; }
+  .creator-foot .px-btn { flex: 1 1 auto; }
+  .creator-fields .swatch { width: 25px; height: 25px; }
+  .creator-fields .seg button, .creator-fields .tube-options button { padding: 5px 7px; font-size: 10px; min-height: 29px; }
   .modal-foot .px-btn { flex: 1 1 auto; }
   .detail-row { grid-template-columns: 62px minmax(0, 1fr); }
   .star-btn { width: 34px; height: 34px; font-size: 19px; }
@@ -1221,7 +1270,8 @@ input:focus, select:focus, textarea:focus {
 }
 
 @media (max-width: 389px) {
-  .dpad { bottom: 54px; }
+  .dpad { bottom: 54px; grid-template-columns: repeat(3, 18px); grid-template-rows: repeat(3, 18px); }
+  .dpad button { width: 18px; height: 18px; }
   .hot-slot { width: 30px; }
   .hot-slot .hot-ico-img { width: 19px; height: 19px; }
 }
@@ -1232,8 +1282,8 @@ input:focus, select:focus, textarea:focus {
   .tab-btn { flex: 0 0 auto; min-width: 52px; }
   .hot-slot { width: 30px; }
   .hot-slot .hot-lbl { display: none; }
-  .dpad { grid-template-columns: repeat(3, 19px); grid-template-rows: repeat(3, 19px); }
-  .dpad button { width: 19px; height: 19px; font-size: 8px; }
+  .dpad { grid-template-columns: repeat(3, 17px); grid-template-rows: repeat(3, 17px); }
+  .dpad button { width: 17px; height: 17px; font-size: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

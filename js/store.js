@@ -78,10 +78,14 @@
     nickname: '어푸수달',
     skin: '#FCE0C4', cap: '#E2635C', suit: '#45A9D3', suitType: 'onepiece',
     goggles: '#5BB8E8', tube: 'duck',
-    tubeOn: false, gogglesOn: true, towelOn: false, drinkOn: false
+    tubeOn: false, gogglesOn: true, towelOn: false, drinkOn: false,
+    capOn: true, hairStyle: 'bob', hairColor: '#5B3A1E', hasCharacter: false
   };
   var TUBES = ['none', 'duck', 'donut', 'flamingo'];
-  var SUIT_TYPES = ['onepiece', 'twopiece', 'rashguard'];
+  var SUIT_TYPES = ['onepiece', 'twopiece', 'shorts', 'rashguard'];
+  var HAIR_STYLES = ['short', 'bob', 'long', 'pony'];
+  // DB의 suit_type check 제약('onepiece','twopiece','rashguard')에 맞춘 값
+  function dbSuitType(st) { return st === 'shorts' ? 'onepiece' : (SUIT_TYPES.indexOf(st) >= 0 ? st : 'onepiece'); }
 
   function normalizeProfile(p) {
     p = p || {};
@@ -93,6 +97,10 @@
     if (!isHex(out.goggles)) out.goggles = DEFAULT_PROFILE.goggles;
     if (SUIT_TYPES.indexOf(out.suitType) < 0) out.suitType = 'onepiece';
     if (TUBES.indexOf(out.tube) < 0) out.tube = 'duck';
+    if (HAIR_STYLES.indexOf(out.hairStyle) < 0) out.hairStyle = 'bob';
+    if (!isHex(out.hairColor)) out.hairColor = DEFAULT_PROFILE.hairColor;
+    out.capOn = out.capOn !== false;
+    out.hasCharacter = !!out.hasCharacter;
     out.tubeOn = !!out.tubeOn && out.tube !== 'none';
     out.gogglesOn = !!out.gogglesOn;
     out.towelOn = !!out.towelOn;
@@ -107,7 +115,8 @@
     writeJSON(K.prefs, {
       nickname: profile.nickname, skin: profile.skin, cap: profile.cap, suit: profile.suit,
       suitType: profile.suitType, goggles: profile.goggles, tube: profile.tube,
-      tubeOn: profile.tubeOn, gogglesOn: profile.gogglesOn, towelOn: profile.towelOn, drinkOn: profile.drinkOn
+      tubeOn: profile.tubeOn, gogglesOn: profile.gogglesOn, towelOn: profile.towelOn, drinkOn: profile.drinkOn,
+      capOn: profile.capOn, hairStyle: profile.hairStyle, hairColor: profile.hairColor, hasCharacter: profile.hasCharacter
     });
   }
   function loadProfileLocal() {
@@ -115,21 +124,81 @@
   }
   function saveProfileLocal(p) { writeJSON(K.profile, p); savePrefs(); }
 
+  /* ─────────────── Supabase avatar JSON 호환 ───────────────
+     profiles 테이블에 avatar jsonb 컬럼이 있으면 거기에 v3 커스텀 필드를 넣고,
+     없으면(구버전 DB) cap 필드에 hex~base64(JSON) 형태로 안전하게 끼워 넣어요. */
+  var avatarSupported = null;   // null = 아직 모름, true/false
+  var AVATAR_FIELDS = ['capOn', 'hairStyle', 'hairColor', 'suitType', 'hasCharacter', 'gogglesOn', 'tube', 'tubeOn'];
+  function pickAvatarExtra(p) {
+    var o = { v: 3 };
+    AVATAR_FIELDS.forEach(function (k) { o[k] = p[k]; });
+    return o;
+  }
+  function encodeExtra(hex, obj) {
+    try {
+      var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+      return String(hex) + '~' + b64;
+    } catch (e) { return hex; }
+  }
+  function decodeExtra(str) {
+    str = String(str == null ? '' : str);
+    var i = str.indexOf('~');
+    if (i < 0) return { hex: str, extra: null };
+    var extra = null;
+    try { extra = JSON.parse(decodeURIComponent(escape(atob(str.slice(i + 1))))); } catch (e) { extra = null; }
+    return { hex: str.slice(0, i), extra: extra };
+  }
+  function isMissingAvatarError(err) {
+    var msg = String((err && (err.message || err.details || err.hint)) || err || '');
+    return /avatar/i.test(msg) && /column|schema|does not exist/i.test(msg);
+  }
+
   function mapRemoteProfile(r, localPrefs) {
+    var capDec = decodeExtra(r.cap);
+    var av = r.avatar;
+    if (typeof av === 'string') { try { av = JSON.parse(av); } catch (e) { av = null; } }
+    if (!av || typeof av !== 'object') av = capDec.extra || {};
+    var avObj = (av && typeof av === 'object') ? av : {};
+    var hasAv = (r.avatar != null) || !!capDec.extra;
     return normalizeProfile({
       nickname: r.nickname || DEFAULT_PROFILE.nickname,
-      skin: r.skin, cap: r.cap, suit: r.suit, suitType: r.suit_type, goggles: r.goggles, tube: r.tube,
-      tubeOn: localPrefs.tubeOn, gogglesOn: localPrefs.gogglesOn !== false, towelOn: !!localPrefs.towelOn, drinkOn: !!localPrefs.drinkOn
+      skin: r.skin, cap: capDec.hex, suit: r.suit, suitType: avObj.suitType || r.suit_type, goggles: r.goggles, tube: avObj.tube || r.tube,
+      tubeOn: avObj.tubeOn != null ? avObj.tubeOn : localPrefs.tubeOn,
+      gogglesOn: avObj.gogglesOn != null ? avObj.gogglesOn : (localPrefs.gogglesOn !== false),
+      towelOn: !!localPrefs.towelOn, drinkOn: !!localPrefs.drinkOn,
+      capOn: avObj.capOn != null ? avObj.capOn : true,
+      hairStyle: avObj.hairStyle, hairColor: avObj.hairColor,
+      hasCharacter: !!(avObj.hasCharacter || hasAv)
     });
   }
   async function upsertProfileRemote() {
     if (!sb || !myUid) return;
+    var extra = pickAvatarExtra(profile);
     var row = {
       id: myUid, nickname: profile.nickname, skin: profile.skin, cap: profile.cap, suit: profile.suit,
-      suit_type: profile.suitType, goggles: profile.goggles, tube: profile.tube, updated_at: nowISO()
+      suit_type: dbSuitType(profile.suitType), goggles: profile.goggles, tube: profile.tube, updated_at: nowISO()
     };
-    var res = await sb.from('profiles').upsert(row, { onConflict: 'id' });
-    if (res.error) throw res.error;
+    if (avatarSupported !== false) {
+      var withAvatar = Object.assign({}, row, { avatar: extra });
+      var res = await sb.from('profiles').upsert(withAvatar, { onConflict: 'id' });
+      if (res.error && isMissingAvatarError(res.error)) {
+        avatarSupported = false;
+      } else {
+        if (!res.error) { avatarSupported = true; return; }
+        throw res.error;
+      }
+    }
+    // 폴백: avatar 컬럼이 없는 DB에는 cap 필드에 hex~base64(JSON)로 끼워 넣기
+    row.cap = encodeExtra(profile.cap, extra);
+    var res2 = await sb.from('profiles').upsert(row, { onConflict: 'id' });
+    if (res2.error) throw res2.error;
+  }
+  async function detectAvatarColumn(existingRow) {
+    if (existingRow) { avatarSupported = Object.prototype.hasOwnProperty.call(existingRow, 'avatar'); return; }
+    try {
+      var res = await sb.from('profiles').select('avatar').limit(1);
+      avatarSupported = !res.error;
+    } catch (e) { avatarSupported = false; }
   }
 
   /* ─────────────── 예시(샘플) 데이터 ─────────────── */
@@ -321,8 +390,10 @@
         var res = await sb.from('profiles').select('*').eq('id', myUid).limit(1);
         if (res.error) throw res.error;
         if (res.data && res.data.length) {
+          await detectAvatarColumn(res.data[0]);
           profile = mapRemoteProfile(res.data[0], prefs);
         } else {
+          await detectAvatarColumn(null);
           profile = normalizeProfile(Object.assign({}, DEFAULT_PROFILE, prefs));
           await upsertProfileRemote();
         }
