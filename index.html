@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#F7EAD0">
+  <meta name="description" content="아기자기 도트 픽셀 수영 오픈월드 — 어푸어푸 풀장에서 수영하고, 수다 떨고, 전국 자유수영·기록·리뷰·장비·고민·수영 팁·중고 판매까지 함께해요!">
+  <title>어푸어푸 풀장 · 도트 수영 오픈월드</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='%2345A9D3'/><rect x='2' y='4' width='12' height='2' fill='%23F7EAD0'/><rect x='4' y='8' width='8' height='2' fill='%2366C4E8'/><rect x='2' y='11' width='12' height='2' fill='%23D87E5E'/></svg>">
+  <!-- Pretendard (CDN 차단 시에는 시스템 한글 폰트로 자동 폴백) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ═══════════ 상단 HUD ═══════════ -->
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-badge" aria-hidden="true">🏊</span>
+    <div class="brand-text">
+      <h1 data-app-name id="appName">어푸어푸 풀장</h1>
+      <span class="brand-sub">도트 수영 오픈월드</span>
+    </div>
+  </div>
+  <div class="top-chips">
+    <span class="chip chip-mode" id="modeChip" title="로컬 데모 모드에서는 내 브라우저에만 저장돼요">
+      <span class="chip-long">🧪 로컬 데모 모드</span><span class="chip-short">🧪 로컬 데모</span>
+    </span>
+    <span class="chip chip-clock" id="topClock">🕗 19:53</span>
+    <span class="chip chip-online" id="topOnline">👥 접속 1명</span>
+    <button class="chip chip-btn" id="topCustomize" type="button">🎨 꾸미기</button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ═══════════ 1. 오픈월드 풀장 ═══════════ -->
+  <section id="view-pool" class="view active" aria-label="어푸어푸 풀장 오픈월드">
+    <div class="pool-layout">
+      <div class="pool-main">
+        <div class="pool-stage" id="poolStage">
+          <canvas id="worldCanvas" width="320" height="180" aria-label="도트 픽셀 수영장 오픈월드. 클릭하거나 방향키로 움직여요."></canvas>
+          <div class="pool-bubbles" id="poolBubbles" aria-hidden="true"></div>
+
+          <div class="pool-hud pool-hud-tl">
+            <div class="hud-card player-card">
+              <canvas class="mini-avatar" id="miniAvatar" width="28" height="28" aria-hidden="true"></canvas>
+              <div class="player-info">
+                <b id="hudNick">어푸수달</b>
+                <div class="hearts" aria-hidden="true"><i class="on">♥</i><i class="on">♥</i><i class="on">♥</i><i class="half">♥</i><i>♥</i><i>♥</i></div>
+                <div class="gauge" aria-hidden="true"><i style="width:72%"></i></div>
+                <span id="hudState">데크에서 쉬는 중 🌴</span>
+              </div>
+            </div>
+          </div>
+          <div class="pool-hud pool-hud-tr">
+            <div class="hud-card clock-card"><span class="clock-ico" id="worldClockIcon" aria-hidden="true">☀️</span><b id="worldClock">19:53</b></div>
+            <div class="hud-card online-card">👥 <b id="worldOnline">1</b>명 <span class="demo-mini" id="worldOnlineNote">+NPC 6</span></div>
+          </div>
+          <div class="demo-ribbon" id="demoRibbon">🧪 로컬 데모 모드 · NPC 6명은 예시 캐릭터예요</div>
+
+          <div class="dpad" id="dpad" aria-label="이동 방향키">
+            <button type="button" data-dir="up" aria-label="위로 이동">▲</button>
+            <button type="button" data-dir="left" aria-label="왼쪽으로 이동">◀</button>
+            <button type="button" data-dir="right" aria-label="오른쪽으로 이동">▶</button>
+            <button type="button" data-dir="down" aria-label="아래로 이동">▼</button>
+          </div>
+
+          <div class="hotbar" id="hotbar" role="toolbar" aria-label="아이템 바">
+            <button type="button" class="hot-slot" data-hot="tube" id="hotTube" aria-pressed="false" title="튜브 켜기/끄기">
+              <img class="hot-ico-img" src="assets/img/icon-tube.png" alt="" aria-hidden="true"><span class="hot-lbl">튜브</span>
+            </button>
+            <button type="button" class="hot-slot" data-hot="towel" id="hotTowel" aria-pressed="false" title="수건 두르기">
+              <img class="hot-ico-img" src="assets/img/icon-towel.png" alt="" aria-hidden="true"><span class="hot-lbl">수건</span>
+            </button>
+            <button type="button" class="hot-slot" data-hot="drink" id="hotDrink" aria-pressed="false" title="시원한 음료 들기">
+              <img class="hot-ico-img" src="assets/img/icon-drink.png" alt="" aria-hidden="true"><span class="hot-lbl">음료</span>
+            </button>
+            <button type="button" class="hot-slot is-on" data-hot="goggles" id="hotGoggles" aria-pressed="true" title="수경 착용/벗기">
+              <img class="hot-ico-img" src="assets/img/icon-goggles.png" alt="" aria-hidden="true"><span class="hot-lbl">수경</span>
+            </button>
+            <button type="button" class="hot-slot" data-hot="emote" id="hotEmote" title="이모트 고르기">
+              <span class="hot-ico" aria-hidden="true">😊</span><span class="hot-lbl">이모트</span>
+            </button>
+            <button type="button" class="hot-slot" data-hot="customize" id="hotCustomize" title="캐릭터 꾸미기">
+              <span class="hot-ico" aria-hidden="true">🎨</span><span class="hot-lbl">꾸미기</span>
+            </button>
+            <button type="button" class="hot-slot" data-hot="record" id="hotRecord" title="내 수영 기록으로 이동">
+              <span class="hot-ico" aria-hidden="true">📒</span><span class="hot-lbl">기록</span>
+            </button>
+          </div>
+
+          <div class="emote-pop" id="emotePop" hidden role="group" aria-label="이모트">
+            <button type="button" data-emote="👋" aria-label="손 흔들기">👋</button>
+            <button type="button" data-emote="❤️" aria-label="하트">❤️</button>
+            <button type="button" data-emote="🏊" aria-label="수영">🏊</button>
+            <button type="button" data-emote="🎵" aria-label="노래">🎵</button>
+            <button type="button" data-emote="💦" aria-label="물보라">💦</button>
+          </div>
+
+          <div class="hint-bar" id="hintBar">🖱️ 클릭 이동 · ⌨️ WASD/방향키</div>
+        </div>
+      </div>
+
+      <aside class="chat-panel" aria-label="실시간 풀장 채팅">
+        <div class="chat-head">
+          <h2>💬 풀장 채팅</h2>
+          <span class="chat-mode" id="chatMode">로컬 데모</span>
+        </div>
+        <div class="chat-feed" id="chatFeed" aria-live="polite"></div>
+        <div class="chat-quick" id="chatQuick" role="group" aria-label="빠른 이모트">
+          <button type="button" data-emote="👋" aria-label="손 흔들기">👋</button>
+          <button type="button" data-emote="❤️" aria-label="하트">❤️</button>
+          <button type="button" data-emote="🏊" aria-label="수영">🏊</button>
+          <button type="button" data-emote="🎵" aria-label="노래">🎵</button>
+          <button type="button" data-emote="💦" aria-label="물보라">💦</button>
+        </div>
+        <form class="chat-form" id="chatForm" autocomplete="off">
+          <input id="chatInput" type="text" maxlength="60" placeholder="한마디 남겨보세요 (최대 60자)" aria-label="채팅 메시지" enterkeyhint="send">
+          <button type="submit" class="px-btn px-btn--coral">보내기</button>
+        </form>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ═══════════ 2. 전국 자유수영 리스트 ═══════════ -->
+  <section id="view-pools" class="view" aria-label="전국 자유수영 리스트">
+    <div class="section-wrap">
+      <div class="section-head">
+        <div>
+          <h2>🗺️ 전국 자유수영 수영장</h2>
+          <p class="sub">전국 17개 시·도 <b id="poolTotal">0</b>곳 · 공개 안내를 2026년 12월에 정리한 실제 데이터를 그대로 불러와요.</p>
+        </div>
+        <div class="stat-chips" id="poolStats"></div>
+      </div>
+
+      <div class="px-card filter-card">
+        <div class="search-row">
+          <input id="poolSearch" type="search" placeholder="🔍 수영장 이름·지역·주소 검색 (예: 대구, 50m)" aria-label="수영장 검색" autocomplete="off">
+          <button type="button" id="poolSearchClear" class="px-btn px-btn--ghost" hidden>지우기</button>
+        </div>
+        <div class="chip-row" id="sidoChips" role="group" aria-label="시·도 필터"></div>
+        <div class="filter-meta">
+          <span id="poolResultCount">0곳</span>
+          <button type="button" class="px-btn px-btn--sm px-btn--ghost" id="poolReset" hidden>필터 초기화</button>
+        </div>
+      </div>
+
+      <div class="pool-list" id="poolList"></div>
+      <div class="more-wrap"><button type="button" class="px-btn px-btn--blue" id="poolMore" hidden>수영장 더 보기</button></div>
+      <p class="data-note">자료 출처: 각 시설 공식 안내와 '어푸어푸어푸푸'(apuapu.kr)·스윔피플·수모·안녕,수영 등 공개 안내를 2026년 12월에 대조해 정리한 데이터예요. 시간·요금·휴관은 수시로 바뀌니 방문 전 전화로 한 번 더 확인하는 걸 추천해요!</p>
+    </div>
+  </section>
+
+  <!-- ═══════════ 3. 개인 수영 기록 ═══════════ -->
+  <section id="view-log" class="view" aria-label="내 수영 기록">
+    <div class="section-wrap">
+      <div class="section-head">
+        <div>
+          <h2>📒 내 수영 기록</h2>
+          <p class="sub">오늘 헤엄친 거리와 시간을 차곡차곡 쌓아봐요. 기록은 내 브라우저에만 저장돼요.</p>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-ico" aria-hidden="true">🏊</span>
+          <span class="stat-label">누적 총 거리</span>
+          <b class="stat-num" id="logTotalDist">0 m</b>
+          <span class="stat-sub" id="logTotalKm">0.0 km</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-ico" aria-hidden="true">📅</span>
+          <span class="stat-label">이번 달 횟수</span>
+          <b class="stat-num" id="logMonthCount">0회</b>
+          <span class="stat-sub" id="logMonthDist">이번 달 0 m</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-ico" aria-hidden="true">⏱️</span>
+          <span class="stat-label">누적 시간</span>
+          <b class="stat-num" id="logTotalMin">0분</b>
+          <span class="stat-sub" id="logTotalCount">총 0회</span>
+        </div>
+      </div>
+
+      <form class="px-card form-card" id="logForm" autocomplete="off">
+        <h3>✏️ 새 기록 추가</h3>
+        <div class="form-grid">
+          <label class="field">날짜<input type="date" id="logDate" required></label>
+          <label class="field">수영장<input type="text" id="logPool" list="poolDatalist" placeholder="예: 두류수영장" required></label>
+          <label class="field">총 거리 (m)<input type="number" id="logDist" min="0" step="25" inputmode="numeric" placeholder="예: 1000" required></label>
+          <label class="field">시간 (분)<input type="number" id="logMin" min="0" step="1" inputmode="numeric" placeholder="예: 40" required></label>
+          <label class="field">영법
+            <select id="logStroke">
+              <option value="자유형">자유형</option>
+              <option value="배영">배영</option>
+              <option value="평영">평영</option>
+              <option value="접영">접영</option>
+              <option value="혼영">혼영</option>
+            </select>
+          </label>
+          <label class="field">한 줄 메모<input type="text" id="logMemo" maxlength="80" placeholder="예: 배영 25m 처음 성공!"></label>
+        </div>
+        <div class="form-actions"><button class="px-btn px-btn--coral" type="submit">기록 저장</button></div>
+      </form>
+
+      <div class="list-head"><h3>최근 기록</h3><span id="logListCount" class="muted">0건</span></div>
+      <div class="log-list" id="logList"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 4. 수영장 리뷰 ═══════════ -->
+  <section id="view-reviews" class="view" aria-label="수영장 리뷰">
+    <div class="section-wrap">
+      <div class="section-head">
+        <div>
+          <h2>⭐ 수영장 리뷰</h2>
+          <p class="sub">다녀온 수영장의 수질·혼잡도·수온을 솔직하게 남겨주세요. <span class="sample-badge">예시</span> 배지는 체험용 샘플이에요.</p>
+        </div>
+      </div>
+
+      <form class="px-card form-card" id="reviewForm" autocomplete="off">
+        <h3>✏️ 수영장 리뷰 쓰기</h3>
+        <label class="field pool-pick-wrap">수영장 검색
+          <span class="pool-pick">
+            <input type="text" id="reviewPool" placeholder="수영장 이름을 검색해 고르세요 (예: 두류)" aria-label="리뷰할 수영장 검색" required>
+            <div class="suggest" id="poolSuggest" hidden></div>
+          </span>
+        </label>
+        <div class="picked-pool" id="reviewPoolInfo" hidden></div>
+
+        <div class="field-row">
+          <span class="field-label">별점</span>
+          <div class="stars-pick" id="reviewStars" role="group" aria-label="수영장 별점"></div>
+        </div>
+
+        <div id="reviewTags" class="tag-groups"></div>
+
+        <label class="field">한 줄 후기
+          <textarea id="reviewText" rows="3" maxlength="200" placeholder="예: 50m 레인이 길어서 힘껏 헤엄치기 좋아요! 오전 시간이 알차요." required></textarea>
+        </label>
+        <div class="form-actions"><button class="px-btn px-btn--coral" type="submit">리뷰 등록</button></div>
+      </form>
+
+      <div class="px-card filter-card">
+        <div class="search-row">
+          <input id="reviewFilter" type="search" placeholder="🔍 수영장 이름으로 리뷰 찾기" aria-label="리뷰 검색" autocomplete="off">
+        </div>
+        <div class="chip-row" id="reviewRatingFilter" role="group" aria-label="별점 필터"></div>
+      </div>
+
+      <div class="review-summary" id="reviewSummary"></div>
+      <div class="review-list" id="reviewList"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 5. 수영 아이템 추천·후기 ═══════════ -->
+  <section id="view-items" class="view" aria-label="수영 아이템 추천 및 후기">
+    <div class="section-wrap">
+      <div class="section-head">
+        <div>
+          <h2>🛍️ 수영 아이템 추천 &amp; 후기</h2>
+          <p class="sub">수영복·수모·수경·오리발·케어템, 써 본 사람의 진짜 후기를 나눠요. <span class="sample-badge">예시</span> 배지는 체험용 샘플이에요.</p>
+        </div>
+      </div>
+
+      <form class="px-card form-card" id="itemForm" autocomplete="off">
+        <h3>✏️ 아이템 후기 쓰기</h3>
+        <div class="form-grid">
+          <label class="field">카테고리
+            <select id="itemCat">
+              <option value="수영복">수영복</option>
+              <option value="수모">수모</option>
+              <option value="수경">수경</option>
+              <option value="오리발/장비">오리발/장비</option>
+              <option value="케어">케어</option>
+            </select>
+          </label>
+          <label class="field">가격대
+            <select id="itemPrice">
+              <option value="1만원 미만">1만원 미만</option>
+              <option value="1~3만원" selected>1~3만원</option>
+              <option value="3~5만원">3~5만원</option>
+              <option value="5~10만원">5~10만원</option>
+              <option value="10만원 이상">10만원 이상</option>
+            </select>
+          </label>
+          <label class="field">브랜드<input type="text" id="itemBrand" maxlength="40" placeholder="예: 아레나 (선택)"></label>
+          <label class="field">제품명<input type="text" id="itemName" maxlength="80" placeholder="예: 3부 실내 수영복" required></label>
+        </div>
+        <div class="field-row">
+          <span class="field-label">별점</span>
+          <div class="stars-pick" id="itemStars" role="group" aria-label="아이템 별점"></div>
+        </div>
+        <label class="field">👍 추천하는 점
+          <textarea id="itemPros" rows="2" maxlength="200" placeholder="예: 어깨끈이 안정적이고 엉덩이 라인이 편해요."></textarea>
+        </label>
+        <label class="field">🤔 아쉬운 점
+          <input type="text" id="itemCons" maxlength="140" placeholder="예: 젖은 뒤 마르는 시간이 조금 길어요.">
+        </label>
+        <div class="form-actions"><button class="px-btn px-btn--coral" type="submit">후기 등록</button></div>
+      </form>
+
+      <div class="filter-row">
+        <div class="chip-row" id="itemCatFilter" role="group" aria-label="아이템 카테고리 필터"></div>
+        <select id="itemSort" class="sort-select" aria-label="정렬">
+          <option value="new">최신순</option>
+          <option value="rating">별점 높은 순</option>
+        </select>
+      </div>
+      <div class="list-head"><h3>아이템 후기</h3><span id="itemCount" class="muted">0건</span></div>
+      <div class="review-list" id="itemList"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 6. 수영 고민 Q&A ═══════════ -->
+  <section id="view-qna" class="view" aria-label="수영 고민 Q&amp;A">
+    <div class="section-wrap">
+      <div class="section-head">
+        <div>
+          <h2>💬 수영 고민 Q&amp;A</h2>
+          <p class="sub">호흡·자세·초급반·장비·매너, 혼자 고민하지 말고 물어봐요! <span class="sample-badge">예시</span> 배지는 체험용 샘플이에요.</p>
+        </div>
+        <button type="button" class="px-btn px-btn--coral" id="qnaOpenForm">✏️ 질문 올리기</button>
+      </div>
+
+      <form class="px-card form-card" id="qnaFormWrap" hidden autocomplete="off">
+        <h3>✏️ 새 질문 올리기</h3>
+        <div class="form-grid">
+          <label class="field">카테고리
+            <select id="qnaCat">
+              <option value="호흡">호흡</option>
+              <option value="자세">자세</option>
+              <option value="초급반">초급반</option>
+              <option value="장비">장비</option>
+              <option value="매너">매너</option>
+            </select>
+          </label>
+          <label class="field">제목<input type="text" id="qnaTitle" maxlength="80" placeholder="예: 자유형 호흡이 자꾸 물을 마셔요 ㅠㅠ" required></label>
+        </div>
+        <label class="field">내용
+          <textarea id="qnaBody" rows="3" maxlength="600" placeholder="어떤 상황인지 자세히 적어주세요. (선택)"></textarea>
+        </label>
+        <div class="form-actions">
+          <button type="button" class="px-btn px-btn--ghost" id="qnaFormCancel">취소</button>
+          <button class="px-btn px-btn--coral" type="submit">질문 등록</button>
+        </div>
+      </form>
+
+      <div class="chip-row" id="qnaCatFilter" role="group" aria-label="고민 카테고리 필터"></div>
+      <div class="list-head"><h3>고민 목록</h3><span id="qnaCount" class="muted">0개</span></div>
+      <div class="qna-list" id="qnaList"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 7. 수영 팁 ═══════════ -->
+  <section id="view-tips" class="view" aria-label="수영 팁">
+    <div class="section-wrap">
+      <div class="section-head">
+        <div>
+          <h2>💡 수영 팁</h2>
+          <p class="sub">영법·호흡부터 장비 관리·매너까지, 수영이 조금 더 즐거워지는 꿀팁을 나눠요. <span class="sample-badge">예시</span> 배지는 체험용 샘플이에요.</p>
+        </div>
+      </div>
+
+      <form class="px-card form-card" id="tipForm" autocomplete="off">
+        <h3>✏️ 수영 팁 쓰기</h3>
+        <div class="form-grid">
+          <label class="field">태그
+            <select id="tipCat">
+              <option value="영법·자세">영법·자세</option>
+              <option value="호흡">호흡</option>
+              <option value="장비관리">장비관리</option>
+              <option value="자유수영 매너">자유수영 매너</option>
+              <option value="다이어트·체력">다이어트·체력</option>
+              <option value="대회·기록">대회·기록</option>
+            </select>
+          </label>
+          <label class="field">제목<input type="text" id="tipTitle" maxlength="80" placeholder="예: 자유형 호흡, 물속에서 코로 계속 내쉬기" required></label>
+        </div>
+        <label class="field">내용
+          <textarea id="tipBody" rows="3" maxlength="1000" placeholder="나만의 꿀팁을 자유롭게 적어주세요." required></textarea>
+        </label>
+        <div class="form-actions"><button class="px-btn px-btn--coral" type="submit">팁 등록</button></div>
+      </form>
+
+      <div class="filter-row">
+        <div class="chip-row" id="tipCatFilter" role="group" aria-label="팁 태그 필터"></div>
+        <button type="button" class="fchip" id="tipBookmarkOnly" aria-pressed="false">🔖 북마크한 팁만</button>
+      </div>
+      <div class="list-head"><h3>수영 팁 모음</h3><span id="tipCount" class="muted">0개</span></div>
+      <div class="tips-list" id="tipList"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 8. 수영 중고 판매 ═══════════ -->
+  <section id="view-market" class="view" aria-label="수영 중고 판매">
+    <div class="section-wrap">
+      <div class="section-head">
+        <div>
+          <h2>🏷️ 수영 중고 판매</h2>
+          <p class="sub">안 쓰는 수영복·수모·수경·장비를 수영 친구들에게 물려주세요. <span class="sample-badge">예시</span> 배지는 체험용 샘플이에요.</p>
+        </div>
+      </div>
+
+      <p class="safety-note" id="marketSafetyNote" role="note">🛡️ 개인정보(집 주소·전화번호)는 공개 글에 적지 마시고, 직거래는 밝은 공공장소에서 진행해 주세요. 거래 책임은 당사자에게 있습니다.</p>
+
+      <form class="px-card form-card" id="marketForm" autocomplete="off">
+        <h3>✏️ 판매 글 올리기</h3>
+        <div class="form-grid">
+          <label class="field span2">제목<input type="text" id="marketTitle" maxlength="80" placeholder="예: 아레나 3부 실내수영복 (여성) M 사이즈" required></label>
+          <label class="field">카테고리
+            <select id="marketCat">
+              <option value="수영복">수영복</option>
+              <option value="수모">수모</option>
+              <option value="수경">수경</option>
+              <option value="오리발·장비">오리발·장비</option>
+              <option value="가방·기타">가방·기타</option>
+            </select>
+          </label>
+          <label class="field">상태
+            <select id="marketCond">
+              <option value="새상품">새상품</option>
+              <option value="거의 새것" selected>거의 새것</option>
+              <option value="사용감 있음">사용감 있음</option>
+            </select>
+          </label>
+          <label class="field">판매 상태
+            <select id="marketStatus">
+              <option value="판매중" selected>판매중</option>
+              <option value="예약중">예약중</option>
+              <option value="거래완료">거래완료</option>
+            </select>
+          </label>
+          <label class="field">가격 (원)<input type="number" id="marketPrice" min="0" step="500" inputmode="numeric" placeholder="예: 25000" required></label>
+          <label class="field">거래 방식
+            <select id="marketTrade">
+              <option value="직거래">직거래</option>
+              <option value="택배">택배</option>
+              <option value="둘 다">둘 다</option>
+            </select>
+          </label>
+          <label class="field">직거래 지역 (시/구)<input type="text" id="marketRegion" maxlength="40" placeholder="예: 대구 달서구 (선택)"></label>
+          <label class="field span2">연락 방법 (오픈채팅 링크 등)<input type="text" id="marketContact" maxlength="120" placeholder="예: https://open.kakao.com/... (선택)"></label>
+        </div>
+        <label class="field">설명
+          <textarea id="marketDesc" rows="3" maxlength="600" placeholder="사이즈·구매 시기·사용 횟수·하자 여부 등을 적어주세요. (선택)"></textarea>
+        </label>
+        <div class="form-actions"><button class="px-btn px-btn--coral" type="submit">판매 글 등록</button></div>
+      </form>
+
+      <div class="px-card filter-card">
+        <div class="search-row">
+          <input id="marketSearch" type="search" placeholder="🔍 제목·설명·지역 검색 (예: 대구, 수경)" aria-label="중고 상품 검색" autocomplete="off">
+        </div>
+        <div class="filter-row">
+          <button type="button" class="fchip" id="marketOnSaleOnly" aria-pressed="true">✅ 판매중만 보기</button>
+          <span id="marketResultCount" class="muted">0개</span>
+        </div>
+        <div class="chip-row" id="marketCatFilter" role="group" aria-label="중고 카테고리 필터"></div>
+      </div>
+
+      <div class="list-head"><h3>중고 상품</h3><span id="marketCount" class="muted">0개</span></div>
+      <div class="market-list" id="marketList"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══════════ 하단 탭 네비 ═══════════ -->
+<nav class="tabbar" id="tabbar" aria-label="주요 메뉴">
+  <button type="button" class="tab-btn" data-tab="pool" aria-selected="true"><span class="tab-ico" aria-hidden="true">🏊</span><span>풀장</span></button>
+  <button type="button" class="tab-btn" data-tab="pools" aria-selected="false"><span class="tab-ico" aria-hidden="true">🗺️</span><span>수영장</span></button>
+  <button type="button" class="tab-btn" data-tab="log" aria-selected="false"><span class="tab-ico" aria-hidden="true">📒</span><span>기록</span></button>
+  <button type="button" class="tab-btn" data-tab="reviews" aria-selected="false"><span class="tab-ico" aria-hidden="true">⭐</span><span>리뷰</span></button>
+  <button type="button" class="tab-btn" data-tab="items" aria-selected="false"><span class="tab-ico" aria-hidden="true">🛍️</span><span>아이템</span></button>
+  <button type="button" class="tab-btn" data-tab="qna" aria-selected="false"><span class="tab-ico" aria-hidden="true">💬</span><span>고민</span></button>
+  <button type="button" class="tab-btn" data-tab="tips" aria-selected="false"><span class="tab-ico" aria-hidden="true">💡</span><span>팁</span></button>
+  <button type="button" class="tab-btn" data-tab="market" aria-selected="false"><span class="tab-ico" aria-hidden="true">🏷️</span><span>중고</span></button>
+</nav>
+
+<!-- ═══════════ 수영장 상세 모달 ═══════════ -->
+<div class="modal" id="poolModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card px-card" role="dialog" aria-modal="true" aria-labelledby="poolModalTitle">
+    <button type="button" class="modal-close" data-close aria-label="닫기">✕</button>
+    <div id="poolModalBody"></div>
+  </div>
+</div>
+
+<!-- ═══════════ 캐릭터 꾸미기 모달 ═══════════ -->
+<div class="modal" id="customizeModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card px-card customize-card" role="dialog" aria-modal="true" aria-labelledby="customizeTitle">
+    <div class="modal-head">
+      <h2 id="customizeTitle">🎨 캐릭터 꾸미기</h2>
+      <button type="button" class="modal-close" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="customize-body">
+      <div class="preview-box">
+        <canvas id="previewCanvas" width="84" height="56" aria-label="캐릭터 미리보기"></canvas>
+        <p class="preview-hint">바꾸면 바로 미리보기에 반영돼요!</p>
+      </div>
+      <div class="customize-fields">
+        <label class="field">닉네임<input type="text" id="customNick" maxlength="12" placeholder="최대 12자" autocomplete="off"></label>
+        <div class="field"><span class="field-label">피부톤</span><div class="swatches" id="swSkin" role="group" aria-label="피부톤"></div></div>
+        <div class="field"><span class="field-label">수모 색</span><div class="swatches" id="swCap" role="group" aria-label="수모 색"></div></div>
+        <div class="field"><span class="field-label">수영복 색</span><div class="swatches" id="swSuit" role="group" aria-label="수영복 색"></div></div>
+        <div class="field"><span class="field-label">수영복 타입</span><div class="seg" id="segSuitType" role="group" aria-label="수영복 타입"></div></div>
+        <div class="field"><span class="field-label">수경 색</span><div class="swatches" id="swGoggles" role="group" aria-label="수경 색"></div></div>
+        <div class="field"><span class="field-label">튜브</span><div class="tube-options" id="tubeOptions" role="group" aria-label="튜브 종류"></div></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="px-btn px-btn--ghost" id="customRandom">🎲 랜덤</button>
+      <button type="button" class="px-btn px-btn--ghost" data-close>취소</button>
+      <button type="button" class="px-btn px-btn--coral" id="customSave">저장하고 풀장으로!</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="poolDatalist"></datalist>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="pools-data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/world.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
