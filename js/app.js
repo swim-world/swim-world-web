@@ -987,6 +987,9 @@
         var card = voteBtn.closest('.tip-card');
         var tipId = card.getAttribute('data-id');
         var kind = voteBtn.getAttribute('data-tip-vote');
+        var cur = null;
+        for (var k = 0; k < tips.length; k++) if (tips[k].id === tipId) cur = tips[k];
+        if (cur && cur.sample && mode === 'supabase') { toast('예시 팁은 체험용이라 투표할 수 없어요'); return; }
         voteBtn.disabled = true;
         try {
           var res = await SwimStore.toggleTipVote(tipId, kind);
