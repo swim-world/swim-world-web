@@ -4,8 +4,10 @@
    · assets/img/ 의 스프라이트 PNG(논리 픽셀 크기 그대로 저장)를 불러와
      수모·수영복·피부·수경·머리카락 색을 픽셀 단위 팔레트 스왑(HSL)으로 칠해요.
    · v3 추가: 헤어스타일 4종 레이어(짧은머리·단발·긴머리·포니테일), 민머리(수모 OFF),
-     포니테일 꼬리 노출(수모 ON), 수영복 타입 4종(원피스·투피스·반바지·래시가드),
-     걸터앉기 포즈(정면 sit / 측면 sitSide).
+     수영복 타입 4종(원피스·투피스·반바지·래시가드), 걸터앉기 포즈(정면 sit / 측면 sitSide).
+   · v3.1 수정: 수모 쓰기(capOn)면 머리 스타일과 상관없이 100% 수모만 쓴 모습(꼬리·머리카락 레이어 없음),
+     긴머리 레이어를 어깨선을 따라 자연스럽게 흐르도록 다시 그리고, 수건은 몸통 실루엣에 맞춘
+     투명 픽셀 타월 오버레이(towel-*.png)로 교체해 흰 네모 현상을 없앴어요.
    · world.js 의 drawStanding / drawSitting / drawSwimming / drawFloating 이
      이 모듈을 불러요.
    ═══════════════════════════════════════════════════════════════════ */
@@ -36,9 +38,16 @@
   });
   HAIR_SRC['tail-front-pony'] = BASE + 'tail-front-pony.png';
   HAIR_SRC['tail-side-pony'] = BASE + 'tail-side-pony.png';
+  // v3.1: 수건 두르기 — 몸통 실루엣에 딱 맞춘 투명 픽셀 타월 오버레이(14×26, base 와 같은 좌표)
+  var TOWEL_SRC = {
+    'towel-stand': BASE + 'towel-front.png',
+    'towel-side': BASE + 'towel-side.png',
+    'towel-sit': BASE + 'towel-sit.png',
+    'towel-sit-side': BASE + 'towel-sit-side.png'
+  };
 
   var IMG = {};
-  var total = Object.keys(DEFS).length + Object.keys(HAIR_SRC).length;
+  var total = Object.keys(DEFS).length + Object.keys(HAIR_SRC).length + Object.keys(TOWEL_SRC).length;
   var pending = total;
   var listeners = [];
   function loaded() {
@@ -56,6 +65,12 @@
     img.onload = function () { IMG[k] = img; loaded(); };
     img.onerror = loaded;
     img.src = HAIR_SRC[k];
+  });
+  Object.keys(TOWEL_SRC).forEach(function (k) {
+    var img = new Image();
+    img.onload = function () { IMG[k] = img; loaded(); };
+    img.onerror = loaded;
+    img.src = TOWEL_SRC[k];
   });
 
   /* ─────────────── 색 변환 유틸 ─────────────── */
@@ -175,12 +190,17 @@
   var HAIR_STYLES = ['short', 'bob', 'long', 'pony'];
   function hairLayerKey(kind, prof) {
     if (kind === 'swim' || kind === 'duck' || kind === 'donut' || kind === 'drink') return null;
-    var st = HAIR_STYLES.indexOf(prof.hairStyle) >= 0 ? prof.hairStyle : 'bob';
     var capOn = prof.capOn !== false;
+    // v3.1: 수모 쓰기 ON 이면 머리 스타일과 상관없이 머리카락·꼬리 레이어를 하나도 그리지 않아요 (100% 수모만 쓴 모습)
+    if (capOn) return null;
+    var st = HAIR_STYLES.indexOf(prof.hairStyle) >= 0 ? prof.hairStyle : 'bob';
     var view = (kind === 'side' || kind === 'sitSide') ? 'side' : 'front';
-    if (capOn) return (st === 'pony') ? ('tail-' + view + '-pony') : null; // 수모 ON → 포니테일 꼬리만 노출
     return 'hair-' + view + '-' + st;
   }
+
+  /* ─────────────── 수건 레이어 선택 ─────────────── */
+  var TOWEL_KEYS = { stand: 'towel-stand', side: 'towel-side', sit: 'towel-sit', sitSide: 'towel-sit-side' };
+  function towelLayerKey(kind) { return TOWEL_KEYS[kind] || null; }
 
   /* ─────────────── 기본 스프라이트 캔버스 ─────────────── */
   var baseCache = {};
@@ -226,14 +246,21 @@
     var base = baseCanvas(kind, prof);
     if (!base) return null;
     var layerKey = hairLayerKey(kind, prof);
+    var towelOn = !!(extraKey && String(extraKey).indexOf('towel') >= 0);
+    var towelKey = towelOn ? towelLayerKey(kind) : null;
     var key = [kind, prof.cap || '', prof.suit || '', prof.skin || '', prof.goggles || '', prof.hairColor || '',
       prof.capOn === false ? 0 : 1, prof.gogglesOn === false ? 0 : 1, prof.suitType || 'onepiece',
-      prof.hairStyle || '', layerKey || '', extraKey || ''].join('|');
+      prof.hairStyle || '', layerKey || '', towelKey || '', extraKey || ''].join('|');
     if (compCache[key]) return compCache[key];
     var cv = document.createElement('canvas'); cv.width = COMP_W; cv.height = COMP_H;
     var g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
     g.drawImage(base, 3, 0);
+    // v3.1: 수건은 몸통 실루엣에 맞춘 투명 픽셀 레이어로 먼저 얹고, 긴 머리는 그 위로 자연스럽게 흘러내리게 해요.
+    if (towelKey) {
+      var tw = IMG[towelKey];
+      if (tw) g.drawImage(tw, 3, 0, 14, 26);
+    }
     if (layerKey) {
       var hc = hairCanvas(layerKey, prof.hairColor);
       if (hc) g.drawImage(hc, 1, 0);
@@ -248,13 +275,6 @@
     if (fill) { g.fillStyle = fill; g.fill(); }
     if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); }
   }
-  function drawTowel(g, px, dy, h) {
-    var tw = 12, ty = dy + Math.round(h * 0.49), th = Math.round(h * 0.42);
-    g.fillStyle = '#F7EAD0'; g.fillRect(px - tw / 2, ty - 1, tw, th + 2);
-    g.fillStyle = '#FFFFFF'; g.fillRect(px - tw / 2 + 1, ty, tw - 2, th);
-    g.fillStyle = '#66C9A8'; g.fillRect(px - tw / 2 + 1, ty + 2, tw - 2, 1); g.fillRect(px - tw / 2 + 1, ty + th - 3, tw - 2, 1);
-    g.fillStyle = '#E7D2AB'; g.fillRect(px - tw / 2 + 1, ty + th - 1, tw - 2, 1);
-  }
   function drawCan(g, dx, dy) {
     var d = DEFS.drink; if (!d.img) return;
     g.drawImage(d.img, 0, 0, d.w, d.h, dx, dy, 8, 8);
@@ -267,8 +287,9 @@
     g.fillRect(px - 5, py, 10, 2); g.fillRect(px - 6, py + 1, 12, 1);
 
     var kind = moving ? 'side' : 'stand';
-    var spr = composed(kind, prof);
-    if (!spr && kind === 'side') spr = composed('stand', prof);
+    var extra = towel ? 'towel' : '';
+    var spr = composed(kind, prof, extra);
+    if (!spr && kind === 'side') spr = composed('stand', prof, extra);
     if (!spr) return;
     var stepB = moving ? (Math.sin((phase || 0) * 10) > 0 ? -1 : 0) : 0;
     var dx = px - 10;
@@ -279,16 +300,15 @@
     } else {
       g.drawImage(spr, dx, dy);
     }
-    if (towel) drawTowel(g, px, dy, 26);
     if (prof && prof.drinkOn) drawCan(g, px + (flip ? -9 : 5), dy + Math.round(26 * 0.56));
   }
 
   /* ─────────────── 걸터앉기 (정면: 풀장 턱·선베드) ─────────────── */
   // 앵커: 엉덩이가 닿는 자리(py) — 머리 꼭대기는 py-20, 다리는 py+1..py+5 로 흘러내려요.
-  function drawSitting(g, x, y, prof, phase, onEdge) {
+  function drawSitting(g, x, y, prof, phase, onEdge, towel) {
     var px = Math.round(x), py = Math.round(y);
-    var spr = composed('sit', prof);
-    if (!spr) { drawStanding(g, x, y, prof, 1, phase, false, false); return; }
+    var spr = composed('sit', prof, towel ? 'towel' : '');
+    if (!spr) { drawStanding(g, x, y, prof, 1, phase, false, !!towel); return; }
     var breath = (Math.sin((phase || 0) * 1.6) > 0.6) ? -1 : 0;
     var dy = py - 20 + breath;
     // 턱에 걸터앉은 자리 그림자
@@ -306,10 +326,10 @@
   }
 
   /* ─────────────── 걸터앉기 (측면: 풀장 좌우 턱) ─────────────── */
-  function drawSittingSide(g, x, y, prof, facing, phase) {
+  function drawSittingSide(g, x, y, prof, facing, phase, towel) {
     var px = Math.round(x), py = Math.round(y);
-    var spr = composed('sitSide', prof);
-    if (!spr) { drawSitting(g, x, y, prof, phase, true); return; }
+    var spr = composed('sitSide', prof, towel ? 'towel' : '');
+    if (!spr) { drawSitting(g, x, y, prof, phase, true, !!towel); return; }
     var breath = (Math.sin((phase || 0) * 1.6) > 0.6) ? -1 : 0;
     var dx = px - 10, dy = py - 19 + breath;
     g.fillStyle = 'rgba(60,40,20,.25)';

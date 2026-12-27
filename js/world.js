@@ -522,13 +522,14 @@
 
   function drawCharacter(g, ch, t) {
     if (!window.SwimSprites) return;
+    var towelOn = !!(ch.prof && ch.prof.towelOn && ch.towel !== false);
     if (ch.state === 'sit') {
-      if (ch.sitView === 'side') SwimSprites.drawSittingSide(g, ch.x, ch.y, ch.prof, ch.facing || 1, ch.phase || 0);
-      else SwimSprites.drawSitting(g, ch.x, ch.y, ch.prof, ch.phase || 0, ch.onEdge !== false);
+      if (ch.sitView === 'side') SwimSprites.drawSittingSide(g, ch.x, ch.y, ch.prof, ch.facing || 1, ch.phase || 0, towelOn);
+      else SwimSprites.drawSitting(g, ch.x, ch.y, ch.prof, ch.phase || 0, ch.onEdge !== false, towelOn);
     }
     else if (ch.state === 'float') drawFloating(g, ch.x, ch.y, ch.prof, t, ch.bob != null ? ch.bob : (ch.phase || 0), ch.facing || 1);
     else if (ch.state === 'swim') drawSwimming(g, ch.x, ch.y, ch.prof, t, ch.phase || 0, ch.facing || 1);
-    else drawStanding(g, ch.x, ch.y, ch.prof, ch.facing || 1, ch.phase || 0, !!ch.moving, !!(ch.prof && ch.prof.towelOn && ch.towel !== false), 0);
+    else drawStanding(g, ch.x, ch.y, ch.prof, ch.facing || 1, ch.phase || 0, !!ch.moving, towelOn, 0);
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -1027,7 +1028,7 @@
       remotes.forEach(function (rp) {
         list.push({ y: rp.y, draw: function () {
           var st = rp.state === 'sit' ? 'sit' : (isInWater(rp.x, rp.y) ? (isFloatProf(rp.prof) ? 'float' : 'swim') : 'deck');
-          drawCharacter(ctx, { x: rp.x, y: rp.y, facing: rp.facing, prof: rp.prof, phase: rp.phase, state: st, moving: rp.moving, bob: rp.phase, towel: false, sitView: 'front', onEdge: true }, time);
+          drawCharacter(ctx, { x: rp.x, y: rp.y, facing: rp.facing, prof: rp.prof, phase: rp.phase, state: st, moving: rp.moving, bob: rp.phase, towel: true, sitView: 'front', onEdge: true }, time);
         } });
       });
       list.sort(function (a, b) { return a.y - b.y; });

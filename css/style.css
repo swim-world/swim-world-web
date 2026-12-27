@@ -1083,6 +1083,10 @@ input:focus, select:focus, textarea:focus {
 .cgroup { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 6px; align-items: center; }
 .cgroup-label { font-family: var(--pixel); font-size: 10.5px; color: #7A5535; line-height: 1.2; }
 .cgroup-body { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-width: 0; }
+/* v3.1: 수모 쓰기 ON 이면 헤어스타일·헤어 색은 수모 안에 쏙 들어가요 */
+.cgroup.is-capped .cgroup-body { opacity: .45; }
+.cgroup.is-capped .cgroup-label { opacity: .6; }
+.cgroup-note { grid-column: 2; font-family: var(--pixel); font-size: 8.5px; line-height: 1.35; color: #B85E42; }
 .creator-nick-field { margin: 0; font-family: var(--pixel); font-size: 10.5px; color: #7A5535; gap: 3px; }
 .creator-nick-field input { font-family: var(--body); font-size: 14px; }
 .creator-foot { flex: none; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 0 2px 2px; }
@@ -1196,6 +1200,9 @@ input:focus, select:focus, textarea:focus {
   .bubble { font-size: 10.5px; padding: 1px 5px 2px; max-width: 64%; }
   .bubble-name { font-size: 9px; }
   .nametag { font-size: 8px; padding: 0 4px 1px; }
+  /* iOS Safari/WKWebView: 16px 미만 입력창은 포커스할 때 화면이 자동 확대돼 좌우가 잘려요 → 모바일에서는 16px 고정 */
+  input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea,
+  .creator-nick-field input, .reply-form input, .market-status-field select, .sort-select { font-size: 16px; }
 }
 
 @media (max-width: 720px) {
@@ -1270,20 +1277,38 @@ input:focus, select:focus, textarea:focus {
 }
 
 @media (max-width: 389px) {
-  .dpad { bottom: 54px; grid-template-columns: repeat(3, 18px); grid-template-rows: repeat(3, 18px); }
+  .dpad { left: 4px; bottom: 52px; grid-template-columns: repeat(3, 18px); grid-template-rows: repeat(3, 18px); }
   .dpad button { width: 18px; height: 18px; }
   .hot-slot { width: 30px; }
   .hot-slot .hot-ico-img { width: 19px; height: 19px; }
 }
 
 @media (max-width: 359px) {
-  .tabbar { display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .tabbar::-webkit-scrollbar { display: none; }
-  .tab-btn { flex: 0 0 auto; min-width: 52px; }
+  /* 320px(아이폰 미니 확대 보기 등)에서도 8개 탭이 가로 스크롤·잘림 없이 한 줄에 딱 들어가게 압축 */
+  .tabbar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; padding: 4px 3px calc(4px + env(safe-area-inset-bottom)); overflow: visible; }
+  .tab-btn { min-width: 0; min-height: 42px; padding: 3px 0 2px; gap: 1px; font-size: 8px; border-width: 1.5px; border-radius: 6px; letter-spacing: -0.02em; }
+  .tab-btn .tab-ico { font-size: 13px; }
+  .tab-btn span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .hot-slot { width: 30px; }
-  .hot-slot .hot-lbl { display: none; }
-  .dpad { grid-template-columns: repeat(3, 17px); grid-template-rows: repeat(3, 17px); }
+  .hot-slot .hot-lbl { font-size: 5.5px; }
+  .dpad { left: 4px; bottom: 50px; grid-template-columns: repeat(3, 17px); grid-template-rows: repeat(3, 17px); }
   .dpad button { width: 17px; height: 17px; font-size: 8px; }
+  /* 좁은 화면 HUD 카드·접속 표시를 한 단계 더 콤팩트하게 */
+  .pool-hud-tl, .pool-hud-tr { top: 3px; }
+  .pool-hud-tl { left: 3px; }
+  .pool-hud-tr { right: 3px; }
+  .hud-card { padding: 2px 4px; font-size: 8.5px; border-width: 1.5px; }
+  .player-card { padding: 2px 5px 2px 3px; gap: 4px; }
+  .player-card .mini-avatar { width: 18px; height: 18px; border-width: 1.5px; }
+  .player-card b { font-size: 8.5px; max-width: 62px; }
+  .hearts { font-size: 6.5px; }
+  .gauge { width: 46px; height: 4px; }
+  .player-card #hudState { font-size: 6.5px; }
+  .clock-card { padding: 1px 4px 1px 2px; gap: 3px; }
+  .clock-card .clock-ico { width: 15px; height: 15px; font-size: 8.5px; }
+  .clock-card b { font-size: 9.5px; padding: 1px 3px; }
+  .online-card { font-size: 7.5px; padding: 1px 4px; }
+  .demo-mini { font-size: 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1477,6 +1477,12 @@
     $$('#tubeOptions button').forEach(function (b) { b.classList.toggle('is-sel', draft.tube === b.getAttribute('data-val')); });
     $$('#segCapOn button').forEach(function (b) { b.classList.toggle('is-sel', (draft.capOn !== false) === (b.getAttribute('data-val') === 'on')); });
     $$('#segGogglesOn button').forEach(function (b) { b.classList.toggle('is-sel', (draft.gogglesOn !== false) === (b.getAttribute('data-val') === 'on')); });
+    // v3.1: 수모 쓰기 ON 이면 헤어스타일·헤어 색은 수모 안에 들어가므로 흐리게 안내해요
+    var capped = draft.capOn !== false;
+    ['grpHairStyle', 'grpHairColor'].forEach(function (id) {
+      var grp = $('#' + id); if (grp) grp.classList.toggle('is-capped', capped);
+    });
+    var capNote = $('#capHairNote'); if (capNote) capNote.hidden = !capped;
     var nickEl = $('#creatorNick');
     if (nickEl && document.activeElement !== nickEl) nickEl.value = draft.nickname || '';
   }
