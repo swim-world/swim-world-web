@@ -1452,7 +1452,7 @@
   var SUIT_COLORS = ['#45A9D3', '#E2635C', '#5FA9A6', '#F4C95D', '#B79BE8', '#F29BB5', '#3B5B92', '#3F8F5A', '#E88B3C', '#3A3A3A'];
   var GOGGLES_COLORS = ['#5BB8E8', '#F29BB5', '#F4C95D', '#66C9A8', '#B79BE8', '#F5EFE2'];
   var SUIT_TYPE_OPTS = [{ v: 'onepiece', n: '원피스' }, { v: 'twopiece', n: '투피스' }, { v: 'shorts', n: '반바지' }, { v: 'rashguard', n: '래시가드' }];
-  var TUBE_OPTS = [{ v: 'none', n: '없음', i: '∅' }, { v: 'duck', n: '핑크 오리', i: '🦆' }, { v: 'donut', n: '노란 도넛', i: '🍩' }, { v: 'flamingo', n: '플라밍고', i: '🦩' }];
+  var TUBE_OPTS = [{ v: 'none', n: '없음', i: '∅' }, { v: 'duck', n: '핑크 오리', i: '🦆' }, { v: 'yellowduck', n: '노란 오리 튜브', i: '🐤' }, { v: 'donut', n: '노란 도넛', i: '🍩' }, { v: 'flamingo', n: '플라밍고', i: '🦩' }];
   var HAIR_STYLE_OPTS = [{ v: 'short', n: '짧은 머리' }, { v: 'bob', n: '단발' }, { v: 'long', n: '긴 머리' }, { v: 'pony', n: '포니테일' }];
   var draft = null;
   var creatorMode = 'edit';         // 'onboarding' | 'edit'

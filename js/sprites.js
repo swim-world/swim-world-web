@@ -8,6 +8,8 @@
    · v3.1 수정: 수모 쓰기(capOn)면 머리 스타일과 상관없이 100% 수모만 쓴 모습(꼬리·머리카락 레이어 없음),
      긴머리 레이어를 어깨선을 따라 자연스럽게 흐르도록 다시 그리고, 수건은 몸통 실루엣에 맞춘
      투명 픽셀 타월 오버레이(towel-*.png)로 교체해 흰 네모 현상을 없앴어요.
+   · v3.2 추가: 노란 오리 튜브(tube='yellowduck', tube-yellowduck.png 30×25 투명 도트 스프라이트).
+     둥둥 뜬 모습은 바라보는 방향(facing)에 맞춰 자연스럽게 좌우 반전되고, 풀장 소품용 drawTubeProp 도 넣었어요.
    · world.js 의 drawStanding / drawSitting / drawSwimming / drawFloating 이
      이 모듈을 불러요.
    ═══════════════════════════════════════════════════════════════════ */
@@ -28,6 +30,7 @@
     sitSide: { src: BASE + 'spr-sit-side.png', w: 14, h: 26, recolor: true },
     swim:    { src: BASE + 'spr-swim.png',     w: 32, h: 15, recolor: true },
     duck:    { src: BASE + 'tube-duck.png',    w: 30, h: 25, recolor: false },
+    yellowduck: { src: BASE + 'tube-yellowduck.png', w: 30, h: 25, recolor: false },
     donut:   { src: BASE + 'tube-donut.png',   w: 26, h: 20, recolor: false },
     drink:   { src: BASE + 'icon-drink.png',   w: 48, h: 48, recolor: false }
   };
@@ -189,7 +192,7 @@
   /* ─────────────── 헤어 레이어 선택 ─────────────── */
   var HAIR_STYLES = ['short', 'bob', 'long', 'pony'];
   function hairLayerKey(kind, prof) {
-    if (kind === 'swim' || kind === 'duck' || kind === 'donut' || kind === 'drink') return null;
+    if (kind === 'swim' || kind === 'duck' || kind === 'yellowduck' || kind === 'donut' || kind === 'drink') return null;
     var capOn = prof.capOn !== false;
     // v3.1: 수모 쓰기 ON 이면 머리 스타일과 상관없이 머리카락·꼬리 레이어를 하나도 그리지 않아요 (100% 수모만 쓴 모습)
     if (capOn) return null;
@@ -369,17 +372,26 @@
   }
 
   /* ─────────────── 튜브 타고 둥둥 ─────────────── */
-  function drawFloating(g, x, y, prof, t, bobPhase) {
+  function ringKindOf(tube) {
+    if (tube === 'donut') return 'donut';
+    if (tube === 'yellowduck') return 'yellowduck';
+    return 'duck';   // 'duck' | 'flamingo' (tube-duck.png 를 핑크로 스왑)
+  }
+  function drawFloating(g, x, y, prof, t, bobPhase, facing) {
     var py = Math.round(y + Math.sin(t * 2.2 + (bobPhase || 0)) * 0.9);
     var px = Math.round(x);
     var tube = (prof && prof.tube && prof.tube !== 'none') ? prof.tube : 'duck';
-    var ringKind = (tube === 'donut') ? 'donut' : 'duck';
+    var ringKind = ringKindOf(tube);
     waterRing(g, px, py + 6, 16, 6, 'rgba(30,110,150,.20)', null);
     waterRing(g, px, py + 6, 17, 7, null, 'rgba(220,246,255,.85)');
 
     var ring = baseCanvas(ringKind, prof);
     if (!ring) return;
     var rw = ring.width, rh = ring.height;
+    g.save();
+    // v3.2: 튜브 스프라이트는 기본이 왼쪽(부리 왼쪽)을 바라보는 그림이라, 오른쪽을 바라보면(facing > 0)
+    // 튜브와 캐릭터를 통째로 좌우 반전해 헤엄치는 방향에 맞춰 줘요.
+    if (facing > 0) { g.translate(px * 2, 0); g.scale(-1, 1); }
     var rdx = px - Math.floor(rw / 2), rdy = py - Math.floor(rh / 2) + 1;
     var split = Math.round(rh * 0.50);
     // 1) 튜브 뒤쪽(위쪽 절반)
@@ -388,13 +400,32 @@
     var ch = composed('stand', prof);
     if (ch) {
       var showRows = 17; // 머리 + 몸통 (합성 캔버스 rows 0..16)
-      var offX = ringKind === 'duck' ? 4 : 0;
+      var offX = (ringKind === 'duck' || ringKind === 'yellowduck') ? 4 : 0;
       var cdx = px - 10 + offX;
       var cdy = py - 13;
       g.drawImage(ch, 0, 0, COMP_W, showRows, cdx, cdy, COMP_W, showRows);
     }
     // 3) 튜브 앞쪽(아래쪽 절반)을 캐릭터 위에 덮기
+    // v3.2 수정: 소스 영역은 (0, split) 부터 — v3.1 까지는 sx=split 으로 잘못 그려서 튜브 앞쪽 절반이 잘려 보였어요.
     g.drawImage(ring, 0, split, rw, rh - split, rdx, rdy + split, rw, rh - split);
+    g.restore();
+  }
+
+  /* ─────────────── 풀장에 둥둥 떠 있는 빈 튜브 소품 ─────────────── */
+  function drawTubeProp(g, x, y, kind, t, phase) {
+    var px = Math.round(x + Math.sin(t * 0.55 + (phase || 0) * 1.7) * 2.0);
+    var py = Math.round(y + Math.sin(t * 1.8 + (phase || 0)) * 1.2);
+    var ringKind = ringKindOf(kind);
+    var ring = baseCanvas(ringKind, { tube: kind });
+    if (!ring) return;
+    var rw = ring.width, rh = ring.height;
+    // 물결 그림자
+    waterRing(g, px, py + 7, 15, 5, 'rgba(30,110,150,.20)', null);
+    waterRing(g, px, py + 7, 16, 6, null, 'rgba(220,246,255,.85)');
+    var k = 0.5 + 0.5 * Math.sin(t * 2.1 + (phase || 0));
+    g.fillStyle = 'rgba(235,250,255,' + (0.40 + 0.35 * k).toFixed(2) + ')';
+    g.fillRect(px - 13, py + 7, 3, 1); g.fillRect(px + 10, py + 7, 3, 1);
+    g.drawImage(ring, px - Math.floor(rw / 2), py - Math.floor(rh / 2) + 1);
   }
 
   /* ─────────────── HUD 미니 초상화 ─────────────── */
@@ -413,9 +444,10 @@
     drawSittingSide: drawSittingSide,
     drawSwimming: drawSwimming,
     drawFloating: drawFloating,
+    drawTubeProp: drawTubeProp,
     drawPortrait: drawPortrait,
     spriteFor: function (kind, prof) {
-      if (kind === 'swim' || kind === 'duck' || kind === 'donut') return baseCanvas(kind, prof);
+      if (kind === 'swim' || kind === 'duck' || kind === 'yellowduck' || kind === 'donut') return baseCanvas(kind, prof);
       return composed(kind, prof);
     },
     composed: composed,

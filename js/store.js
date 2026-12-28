@@ -81,7 +81,10 @@
     tubeOn: false, gogglesOn: true, towelOn: false, drinkOn: false,
     capOn: true, hairStyle: 'bob', hairColor: '#5B3A1E', hasCharacter: false
   };
-  var TUBES = ['none', 'duck', 'donut', 'flamingo'];
+  var TUBES = ['none', 'duck', 'yellowduck', 'donut', 'flamingo'];
+  // v3.2: DB profiles.tube check 제약('none','duck','donut','flamingo')에는 yellowduck 이 없어서
+  // 실제 값은 avatar JSON(또는 cap 인코딩)에 저장하고, DB 컬럼에는 호환되는 'duck'을 보내요.
+  function dbTube(t) { return t === 'yellowduck' ? 'duck' : (TUBES.indexOf(t) >= 0 ? t : 'duck'); }
   var SUIT_TYPES = ['onepiece', 'twopiece', 'shorts', 'rashguard'];
   var HAIR_STYLES = ['short', 'bob', 'long', 'pony'];
   // DB의 suit_type check 제약('onepiece','twopiece','rashguard')에 맞춘 값
@@ -176,7 +179,7 @@
     var extra = pickAvatarExtra(profile);
     var row = {
       id: myUid, nickname: profile.nickname, skin: profile.skin, cap: profile.cap, suit: profile.suit,
-      suit_type: dbSuitType(profile.suitType), goggles: profile.goggles, tube: profile.tube, updated_at: nowISO()
+      suit_type: dbSuitType(profile.suitType), goggles: profile.goggles, tube: dbTube(profile.tube), updated_at: nowISO()
     };
     if (avatarSupported !== false) {
       var withAvatar = Object.assign({}, row, { avatar: extra });

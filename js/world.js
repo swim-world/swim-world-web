@@ -32,6 +32,12 @@
     { id: 'bedT3', x0: 234, y0: 20, x1: 252, y1: 43, sx: 243, sy: 35 },
     { id: 'bedT4', x0: 256, y0: 20, x1: 273, y1: 43, sx: 264, sy: 35 }
   ];
+  /* ─────────────── 물 위에 둥둥 떠 있는 노란 오리 튜브 소품 (v3.2) ─────────────── */
+  // 3번 레인(y≈126)은 NPC가 없어서 접속하자마자 두 마리 오리 튜브가 둥둥 보여요.
+  var DECOR_TUBES = [
+    { kind: 'yellowduck', x: 152, y: 118, ph: 0.0 },
+    { kind: 'yellowduck', x: 248, y: 117, ph: 2.4 }
+  ];
   function inLadderX(x) {
     for (var i = 0; i < SIT_LADDERS.length; i++) if (x >= SIT_LADDERS[i][0] && x <= SIT_LADDERS[i][1]) return true;
     return false;
@@ -1019,6 +1025,13 @@
 
       var list = [];
       list.push({ y: player.y, draw: function () { drawPlayer(); } });
+      for (var dt = 0; dt < DECOR_TUBES.length; dt++) {
+        (function (dprop) {
+          list.push({ y: dprop.y, draw: function () {
+            if (window.SwimSprites && SwimSprites.drawTubeProp) SwimSprites.drawTubeProp(ctx, dprop.x, dprop.y, dprop.kind, time, dprop.ph);
+          } });
+        })(DECOR_TUBES[dt]);
+      }
       for (var i = 0; i < npcs.length; i++) {
         (function (n) {
           var st = n.kind === 'lane' ? (isFloatProf(n.prof) ? 'float' : 'swim') : (n.kind === 'sit' ? 'sit' : 'deck');

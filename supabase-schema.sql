@@ -40,7 +40,7 @@ create table if not exists public.profiles (
   suit text not null default '#45A9D3',
   suit_type text not null default 'onepiece' check (suit_type in ('onepiece', 'twopiece', 'rashguard')),
   goggles text not null default '#5BB8E8',
-  tube text not null default 'duck' check (tube in ('none', 'duck', 'donut', 'flamingo')),
+  tube text not null default 'duck' check (tube in ('none', 'duck', 'yellowduck', 'donut', 'flamingo')),
   avatar jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
