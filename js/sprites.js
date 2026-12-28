@@ -10,6 +10,8 @@
      투명 픽셀 타월 오버레이(towel-*.png)로 교체해 흰 네모 현상을 없앴어요.
    · v3.2 추가: 노란 오리 튜브(tube='yellowduck', tube-yellowduck.png 30×25 투명 도트 스프라이트).
      둥둥 뜬 모습은 바라보는 방향(facing)에 맞춰 자연스럽게 좌우 반전되고, 풀장 소품용 drawTubeProp 도 넣었어요.
+   · v3.3 리워크: tube-yellowduck.png 를 플라밍고(tube-duck.png 팔레트 스왑)와 같은 30×25 실루엣·명암·화풍의
+     골든 옐로 팔레트 스프라이트로 교체(해상도·좌표 동일, drawFloating/drawTubeProp 수정 없음).
    · world.js 의 drawStanding / drawSitting / drawSwimming / drawFloating 이
      이 모듈을 불러요.
    ═══════════════════════════════════════════════════════════════════ */
